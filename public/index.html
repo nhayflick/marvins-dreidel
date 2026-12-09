@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="/">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Marvin's Dreidel</title>
+<link rel="icon" href="assets/av-marvin.png">
+<meta name="theme-color" content="#14102a">
+<link rel="artifact-thumbnail" href="thumb.png">
+<meta property="og:image" content="thumb.png">
+<meta name="description" content="Dreidel on a kawaii Carmel beach: play online with up to 5 friends, each picking Marvin, Edgar, Jasper, Barney, Pickle or Taco, and spin for gelt over eight nights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700&family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kawaii and sunny, a dog's Hanukkah beach party.
+   IDEA: a picnic board on Carmel Beach at sunset; each spin lights a candle and night falls.
+   PICTURE: full-screen toon 3D beach: sea-glass dreidel, menorah, cypress, storybook cottages, sea.
+   COLOUR and TYPE: sunset coral, sea-glass teal, sand cream, cypress green, menorah gold; Pixelify Sans + Rubik.
+   LAYOUT: title, night counter and tools on top; message and coral Spin button at the thumb. */
+:root{--coral:#fa775c;--teal:#379798;--sand:#ffebc9;--gold:#ffcd7c;--ink:#fff8ec;--plum:#14102a;--muted:#eadff3;--panel:rgba(20,16,42,.76);--line:rgba(255,235,201,.38);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--plum);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;inset:0;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.px{font-family:"Pixelify Sans",Rubik,sans-serif}
+.top{position:absolute;top:0;left:0;right:0;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;pointer-events:none}
+.top>*{pointer-events:auto}
+h1{margin:0;display:flex;align-items:center;gap:10px;font:700 28px/1.05 "Pixelify Sans",Rubik,sans-serif;color:var(--sand);text-shadow:2px 2px 0 var(--coral),4px 4px 0 rgba(20,16,42,.55)}
+
+.tools{margin-left:auto;display:flex;gap:6px}
+.tb{min-height:44px;padding:0 12px;border-radius:8px;background:var(--panel);border:2px solid var(--line);font:500 15px "Pixelify Sans",Rubik,sans-serif;backdrop-filter:blur(6px)}
+.nights{display:flex;align-items:center;gap:10px;background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:6px 12px;font:500 15px "Pixelify Sans",Rubik,sans-serif;backdrop-filter:blur(6px)}
+.pips{display:flex;gap:2px}.pips i{width:16px;height:28px;background:url(assets/icons.png) -40px -65px/128px 128px;image-rendering:pixelated}
+.pips i.on{background-position:-72px -65px;filter:drop-shadow(0 -2px 4px #ffb347)}
+.bg{position:absolute;inset:0;background:url(assets/bg-land-sunset.png) center bottom/cover no-repeat;image-rendering:pixelated}
+.bg.night{background-image:url(assets/bg-land-night.png);opacity:0}
+@media(max-aspect-ratio:1/1){.bg{background-image:url(assets/bg-port-sunset.png)}.bg.night{background-image:url(assets/bg-port-night.png)}}
+.foam{position:absolute;left:-16px;right:-16px;background-repeat:repeat-x;image-rendering:pixelated;opacity:.8;pointer-events:none;animation:sway 7s ease-in-out infinite}
+.f1{background-image:url(assets/foam-1.png)}.f2{background-image:url(assets/foam-2.png)}.f3{background-image:url(assets/foam-3.png)}.f4{background-image:url(assets/foam-4.png)}
+@keyframes sway{50%{transform:translateX(12px)}}
+.gull{position:absolute;left:-80px;width:64px;height:64px;background:url(assets/icons.png) -192px -64px/256px 256px;image-rendering:pixelated;opacity:var(--day,1);pointer-events:none;animation:flap .6s steps(1) infinite,fly 28s linear infinite}
+.g1{top:14%;animation-delay:0s,-7s}.g2{top:22%;width:48px;height:48px;background-size:192px 192px;background-position:-144px -48px;animation:flap2 .7s steps(1) infinite,fly 38s linear infinite;animation-delay:-.3s,-21s}
+@keyframes flap{50%{background-position:0 -128px}}@keyframes flap2{50%{background-position:0 -96px}}
+@keyframes fly{to{left:calc(100% + 80px)}}
+h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-rendering:pixelated;filter:drop-shadow(0 3px 0 rgba(20,16,42,.45))}
+.dock{transition:opacity .4s,transform .4s}body.party .dock{opacity:0;transform:translateY(40px)}
+.dock{position:absolute;bottom:0;left:0;right:0;padding:0 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+#msg{margin:0;text-align:center;background:var(--panel);border:2px solid var(--line);padding:8px 14px;border-radius:10px;max-width:34em;backdrop-filter:blur(6px)}
+.spin{pointer-events:auto;min-height:58px;width:min(320px,100%);border:0;border-radius:12px;background:var(--coral);color:var(--plum);font:700 23px "Pixelify Sans",Rubik,sans-serif;box-shadow:0 6px 0 #bb3d3e,0 14px 24px rgba(20,16,42,.45);transition:transform .08s,box-shadow .08s,opacity .2s}
+.spin:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #bb3d3e,0 6px 14px rgba(20,16,42,.4)}
+.spin:disabled{opacity:.45;cursor:default}
+.toast{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,0) scale(.85);opacity:0;transition:opacity .25s,transform .25s;display:flex;gap:14px;align-items:center;background:rgba(20,16,42,.93);border:2px solid var(--coral);padding:12px 20px 12px 12px;border-radius:12px;pointer-events:none;width:max-content;max-width:calc(100% - 32px);box-shadow:4px 4px 0 rgba(250,119,92,.45),0 18px 40px rgba(20,10,40,.5)}
+.toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
+.toast b{display:block;font:700 23px/1.1 "Pixelify Sans",Rubik,sans-serif;color:var(--sand)}
+.toast span{color:var(--muted);display:block;max-width:15em}
+.pic{position:relative;flex:none;width:96px;height:96px}
+.pic img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:3px solid var(--sand)}
+.pic i{position:absolute;left:-8px;bottom:-8px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(#379798,#117c80);border:2px solid var(--sand);font:700 24px/1 "Frank Ruhl Libre",serif;font-style:normal;color:var(--gold)}
+.rules .pic{width:64px;height:64px}.rules .pic i{width:30px;height:30px;font-size:18px}
+.sheet{position:absolute;inset:0;background:rgba(20,12,40,.62);display:none;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));overflow:auto;z-index:5}
+.sheet.on{display:flex}
+#fin{align-items:flex-start;justify-content:flex-end;background:none;padding-top:max(84px,env(safe-area-inset-top))}
+#fin .card{width:min(400px,100%);padding:16px 18px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;animation:drop .5s cubic-bezier(.2,1.4,.5,1)}
+#fin .card>p,#fin .card>button,#fin .card>ol{grid-column:1/-1}
+#fin h2{font-size:24px;margin:0}#fin p{margin:6px 0 0}#fin .go{margin-top:12px}
+@keyframes drop{from{transform:translateY(-30px);opacity:0}}
+@media(max-width:600px){#fin{justify-content:center;padding-top:max(150px,env(safe-area-inset-top))}}
+.card{background:#1e1a4a;border:2px solid var(--line);border-radius:14px;padding:22px;width:min(460px,100%);max-height:100%;overflow:auto;box-shadow:6px 6px 0 rgba(250,119,92,.4),0 30px 60px rgba(10,5,30,.5)}
+.card h2{margin:0 0 6px;font:700 30px/1.08 "Pixelify Sans",Rubik,sans-serif;color:var(--sand);text-shadow:2px 2px 0 var(--coral)}
+.card p{margin:6px 0 14px;color:var(--muted)}
+.fin img{width:72px;height:72px;border-radius:12px;object-fit:cover;border:3px solid var(--gold);display:block;box-shadow:4px 4px 0 var(--coral)}
+.go{margin-top:16px;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--coral);color:var(--plum);font:700 19px "Pixelify Sans",Rubik,sans-serif;box-shadow:0 5px 0 #bb3d3e}
+.rules{display:grid;gap:12px;margin:10px 0}
+.rules div{display:flex;gap:12px;align-items:center}
+.rules b{display:block;font-family:"Pixelify Sans",Rubik,sans-serif}
+.rules span{color:var(--muted);font-size:15px}
+/* scoreboard: one chip per friend, a crown for the leader, coral ring on whoever is spinning */
+.board{display:flex;gap:6px;flex-wrap:wrap}
+.pl{position:relative;display:flex;align-items:center;gap:7px;padding:4px 10px 4px 4px;background:var(--panel);border:2px solid var(--line);border-radius:8px;font:700 19px "Pixelify Sans",Rubik,sans-serif;backdrop-filter:blur(6px);transition:transform .2s,border-color .2s,box-shadow .2s}
+.pl .av{flex:none;width:36px;height:36px;background:url(assets/avatars.png) 0 0/600% 100%;image-rendering:pixelated;border-radius:4px}
+.pl .nm{font-weight:500;font-size:15px;color:var(--muted)}
+.pl.on{border-color:var(--coral);transform:translateY(-3px);box-shadow:0 4px 0 #bb3d3e}
+.pl .cr{position:absolute;left:-7px;top:-15px;width:26px;height:26px;image-rendering:pixelated;display:none;transform:rotate(-16deg);filter:drop-shadow(0 2px 0 rgba(20,16,42,.6))}
+.pl.lead .cr{display:block}
+.pl .dl{position:absolute;right:-6px;top:-16px;padding:0 5px;border-radius:6px;background:var(--plum);font-size:15px;color:var(--gold);opacity:0;pointer-events:none}
+.pl .dl.go{animation:dl 1.8s ease-out}
+@keyframes dl{0%{opacity:0;transform:translateY(8px)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+.pot{display:flex;align-items:center;gap:4px;padding-left:10px;border-left:2px solid var(--line);font-weight:700;font-size:17px}
+.pot img{width:24px;height:24px;image-rendering:pixelated}
+.pic img.pix{image-rendering:pixelated;background:#2a2360}
+.st{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.st li{display:flex;align-items:center;gap:8px;font:500 16px "Pixelify Sans",Rubik,sans-serif}
+.st li:first-child{color:var(--gold)}
+.st img{width:28px;height:28px;image-rendering:pixelated;border-radius:4px}.st b{margin-left:auto}
+#fin img#finImg{width:96px;height:96px;image-rendering:pixelated;object-fit:contain;border:0;box-shadow:none;border-radius:0}
+@media(max-width:600px){h1 .logo{height:58px;margin:-12px 0 -12px -6px}.tb{padding:0 10px;font-size:14px}.toast b{font-size:20px}.nights{order:3}
+  .board{order:4;width:100%;flex-wrap:nowrap;justify-content:space-between;gap:4px}.pl{padding:3px 8px 3px 3px;font-size:17px;gap:5px}.pl .nm{display:none}.pl .av{width:32px;height:32px}}
+/* friend select: a big-tile player-select screen. Picked tiles glow in their player colour with a badge in the corner */
+.sel{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2dvh,18px);padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));
+  background:linear-gradient(rgba(20,16,42,.35),rgba(20,16,42,.6)),url(assets/select/backdrop.png) 0 0/256px 256px;image-rendering:pixelated;animation:pan 40s linear infinite}
+.sel[hidden]{display:none}
+@keyframes pan{to{background-position:0 0,256px 256px}}
+.selhead{margin:0;padding:6px 18px;background:var(--plum);border:3px solid #000;border-radius:6px;box-shadow:0 6px 0 rgba(0,0,0,.35);line-height:0}
+.selhead img{height:clamp(40px,8dvh,72px);width:auto;image-rendering:pixelated}
+.grid{--cols:3;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:clamp(8px,1.6vw,16px);width:min(100%,560px,calc((100dvh - 270px) * .66 * 3 / 2))}
+@media(min-width:600px) and (min-aspect-ratio:3/2){.grid{--cols:6;width:min(100%,1100px,calc((100dvh - 230px) * .8 * 6))}}
+@media(max-height:500px){.sel{gap:8px}.selhead{padding:4px 12px}.sb{min-height:46px;font-size:19px}.selmsg{font-size:14px;padding:2px 10px}}
+.tile{--pc:#000;position:relative;padding:0;border:0;background:none;display:flex;flex-direction:column;gap:6px;text-align:center;cursor:pointer;transition:transform .15s}
+.tile .face{position:relative;aspect-ratio:1;border:4px solid #000;background:#000;overflow:visible;box-shadow:0 4px 0 rgba(0,0,0,.4)}
+.tile .pt{position:absolute;inset:0;background:url() 0 0/600% 100% no-repeat;image-rendering:pixelated}
+.tile.picked .face{border-color:var(--pc);background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--pc) 80%,#fff) 0,var(--pc) 45%,#14102a 100%)}
+.tile .nm{display:block;padding:3px 0;background:linear-gradient(#ffebc9,#f3ac58);border:2px solid #000;color:var(--plum);font:700 clamp(13px,2.4vw,18px)/1.2 "Pixelify Sans",Rubik,sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.tile.picked .nm{background:linear-gradient(#fff8ec,var(--pc))}
+.tile .bd{position:absolute;left:-10px;bottom:-12px;width:42%;max-width:48px;aspect-ratio:1;image-rendering:pixelated;display:none;z-index:2}
+.tile.picked .bd{display:block;animation:badge .35s cubic-bezier(.2,1.6,.5,1)}
+@keyframes badge{from{transform:scale(0) rotate(-30deg)}}
+.tile.pop{animation:pop .45s cubic-bezier(.2,1.7,.5,1)}
+@keyframes pop{30%{transform:scale(1.12) rotate(-2deg)}}
+.tile .cur{position:absolute;inset:-12px;pointer-events:none;display:none}
+.tile.hi .cur{display:block}
+.cur i{position:absolute;width:22px;height:22px;background:url(assets/select/cursor-32x32.png) 0 0/400% 100%;image-rendering:pixelated;animation:twk .6s steps(4) infinite}
+.cur i:nth-child(1){left:0;top:0}.cur i:nth-child(2){right:0;top:0;transform:scaleX(-1)}.cur i:nth-child(3){left:0;bottom:0;transform:scaleY(-1)}.cur i:nth-child(4){right:0;bottom:0;transform:scale(-1)}
+@keyframes twk{to{background-position:133.333% 0}}
+.tile .bu{position:absolute;inset:-18%;background:url(assets/select/pick-burst-64x64.png) 0 0/400% 100%;image-rendering:pixelated;pointer-events:none;opacity:0;z-index:3}
+.tile .bu.go{animation:burst .4s steps(1) forwards}
+@keyframes burst{0%{opacity:1;background-position:0 0}25%{background-position:33.333% 0}50%{background-position:66.667% 0}75%{background-position:100% 0}100%{opacity:0}}
+.tile:focus-visible{outline:none}.tile:focus-visible .face{outline:3px solid var(--gold);outline-offset:4px}
+.selmsg{margin:0;min-height:1.5em;padding:4px 12px;border-radius:8px;background:var(--panel);font:500 16px "Pixelify Sans",Rubik,sans-serif;text-align:center}
+.selbar{display:flex;width:min(100%,320px)}
+.sb{flex:1;min-height:56px;border:3px solid #000;border-radius:10px;font:700 22px "Pixelify Sans",Rubik,sans-serif;color:var(--plum);text-transform:uppercase;letter-spacing:.05em;transition:transform .08s,box-shadow .08s,opacity .2s}
+.sb.start{background:linear-gradient(#ffcd7c,#fa775c);box-shadow:0 5px 0 #000}
+.sb:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #000}
+.sb:disabled{opacity:.4;cursor:default}
+
+/* online tables */
+#onS{z-index:9}
+#onC .go.alt{background:var(--panel);color:var(--ink);border:2px solid var(--line);box-shadow:none;margin-top:10px}
+#onC .sub{margin:14px 0 6px;color:var(--sand);font:500 15px "Pixelify Sans",Rubik,sans-serif}
+#onC .fine{font-size:14px;margin-top:14px}
+#onC .err{color:#ffb4a2;min-height:1.2em;margin:8px 0 0}
+#onC .slug{margin:0 0 10px;font:500 18px "Pixelify Sans",Rubik,sans-serif;color:var(--gold)}
+.fl{display:grid;gap:6px;margin-top:10px;font:500 15px "Pixelify Sans",Rubik,sans-serif;color:var(--sand)}
+.fl input,.share input{font:16px Rubik,system-ui,sans-serif;color:var(--ink);background:#14102a;border:2px solid var(--line);border-radius:8px;min-height:46px;padding:0 12px;width:100%}
+.fl input:focus,.share input:focus{outline:3px solid var(--gold);outline-offset:1px}
+.chips{display:flex;gap:8px}.chip{flex:1;min-height:46px;border-radius:8px;border:2px solid var(--line);background:#14102a;font:700 19px "Pixelify Sans",Rubik,sans-serif}
+.chip[aria-pressed=true]{background:var(--coral);color:var(--plum);border-color:var(--coral)}
+.fp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fpb{position:relative;display:grid;justify-items:center;gap:4px;padding:6px 4px;border-radius:10px;border:2px solid var(--line);background:#14102a;font:500 14px "Pixelify Sans",Rubik,sans-serif}
+.fpb .fpi{width:64px;height:64px;background:0 0/600% 100% no-repeat;image-rendering:pixelated}
+.fpb[aria-pressed=true]{border-color:var(--coral);background:radial-gradient(circle at 50% 40%,#fa775c66,#14102a 75%);box-shadow:0 3px 0 #bb3d3e}
+.fpb:disabled{opacity:.35;cursor:default}.fpb em{position:absolute;top:4px;right:6px;font-size:11px;font-style:normal;color:var(--muted)}
+.seats{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.seats li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;background:#14102a;border:2px solid var(--line)}
+.seats li.empty{border-style:dashed;color:var(--muted);min-height:48px}
+.seats img{width:32px;height:32px;image-rendering:pixelated;border-radius:4px}.seats small{margin-left:auto;color:var(--muted)}
+.share{display:flex;gap:8px}.share .tb{flex:none}
+.mine{margin:0;padding-left:20px}.mine a{color:var(--gold)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="bg" id="bgD"></div><div class="bg night" id="bgN"></div><div class="foam f1" id="foam"></div><div class="gull g1"></div><div class="gull g2"></div>
+  <canvas id="c" aria-label="3D dreidel on a picnic board on Carmel Beach at sunset. Flick sideways across it to spin."></canvas>
+  <header class="top">
+    <h1><img class="logo" src="assets/title.png" alt="Marvin's Dreidel"></h1>
+    <div class="nights" aria-live="polite"><span id="nightT">Night 1 of 8</span><span class="pips" id="pips"></span><span class="pot" title="Gelt in the pot"><img src="assets/pot.png" alt="Pot"><b id="potN">0</b></span></div>
+    <div class="board" id="board" aria-label="Gelt scores"></div>
+    <div class="tools">
+      <button class="tb" id="skinBtn" title="Change the dreidel">Sea glass</button>
+      <button class="tb" id="rulesBtn">Rules</button>
+      <button class="tb" id="muteBtn" aria-pressed="false">Sound on</button>
+    </div>
+  </header>
+  <div class="toast" id="toast" role="status" aria-live="polite"><div class="pic"><img id="tI" alt=""><i id="tG" lang="he"></i></div><div><b id="tT"></b><span id="tD"></span></div></div>
+  <footer class="dock">
+    <p id="msg">Loading the beach…</p>
+    <button class="spin" id="spin" disabled>Spin for Marvin</button>
+  </footer>
+
+
+  <div class="sheet" id="rulesS"><div class="card">
+    <h2>Marvin's rules</h2>
+    <p>Six friends play dreidel on Carmel Beach: Marvin the pit bull, Edgar the cat, Jasper the golden retriever, Barney the barn owl, Pickle the tuxedo cat and Taco the chunky cat. Online, each player picks one of them and sits at a table with its own link, up to five players, and spins whenever it's their turn. A turn that sits for 12 hours is skipped. On one phone, pick 2 to 4 of them and pass the phone around.</p>
+    <p>Everyone starts with 10 gelt. Each night a candle is lit, everyone puts one gelt in the pot, and each friend takes one spin. After the eighth night, whoever has the most gelt wins.</p>
+    <p>Whichever letter lands face up:</p>
+    <div class="rules" id="rulesList"></div>
+    <p>The letters still stand for <i>Nes Gadol Haya Sham</i>: a great miracle happened there. The miracle here is Marvin.</p>
+    <p>Pixel art of the four friends and Carmel Beach was made for this game.</p>
+    <p>Music: I Have a Little Dreidel (Goldfarb and Grossman, 1927) while it spins, and Ma'oz Tzur (traditional) between spins, both as kawaii chiptune klezmer.</p>
+    <p>To spin, flick a finger sideways across the table. A faster flick spins longer. Or tap Spin.</p>
+    <button class="go" data-close>Got it</button>
+  </div></div>
+
+  <section class="sel" id="sel" aria-labelledby="selH" hidden>
+    <h2 class="selhead" id="selH"><img src="assets/select/header.png" alt="Pick your friends"></h2>
+    <div class="grid" id="grid" role="group" aria-label="Friends"></div>
+    <p class="selmsg" id="selMsg" aria-live="polite">Pick 2 to 4 friends.</p>
+    <div class="selbar"><button class="sb start" id="startBtn" disabled>Start</button></div>
+  </section>
+  <div class="sheet" id="onS"><div class="card" id="onC" aria-live="polite"></div></div>
+  <div class="sheet" id="fin"><div class="card fin">
+    <img id="finImg" alt="">
+    <h2 id="finH">Chag sameach from Carmel!</h2>
+    <p id="finP"></p>
+    <ol class="st" id="standings" aria-label="Final gelt"></ol>
+    <button class="go" id="again">Play again</button>
+  </div></div>
+</div>
+
+<script src="vendor/three-r128.min.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const LET=[{h:'נ',n:'Nun',d:'Nothing happens. Puppy eyes allowed.'},{h:'ג',n:'Gimel',d:'Take the whole pot!'},{h:'ה',n:'Hei',d:'Take half the pot, rounded up. Big stretch.'},{h:'ש',n:'Shin',d:'Put one gelt in the pot, then nap it off.'}];
+const PICS=["assets/art/nun.jpg", "assets/art/gimel.jpg", "assets/art/hei.jpg", "assets/art/shin.jpg"];
+LET.forEach((l,i)=>l.img=PICS[i]);
+const ART={"marvin": "assets/art/marvin.png", "icons": "assets/art/icons.png", "skins": ["assets/art/skin-seaglass.jpg", "assets/art/skin-abalone.jpg", "assets/art/skin-brindle.jpg"]};
+Object.assign(ART,{"edgar": "assets/art/edgar.png", "jasper": "assets/art/jasper.png", "barney": "assets/art/barney.png", "fish": "assets/art/fish.png", "tennis": "assets/art/tennis.png", "feather": "assets/art/feather.png"});
+Object.assign(ART,{"pickle": "assets/art/pickle.png", "taco": "assets/art/taco.png", "ipickle": "assets/art/ipickle.png", "itaco": "assets/art/itaco.png"});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('#rulesList').innerHTML=LET.map(l=>`<div><div class="pic"><img src="${l.img}" alt=""><i lang="he">${l.h}</i></div><div><b>${l.n}</b><span>${l.d}</span></div></div>`).join('');
+
+if(!window.THREE){$('#msg').textContent='Marvin is fetching the dreidel… tap reload if it doesn\'t show up.';return}
+const app=$('#app'),cv=$('#c');
+let R;
+try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){$('#msg').textContent='This device could not start 3D graphics.';return}
+R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.setClearColor(0x000000,0);
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.NoToneMapping;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(42,1,0.1,400);
+const col=h=>new THREE.Color(h).convertSRGBToLinear();
+const mixC=(a,b,t)=>col(a).lerp(col(b),t);
+
+// toon look to sit with the pixel art: three flat bands of light plus midnight-indigo outlines
+const grad=new THREE.DataTexture(new Uint8Array([105,105,105,255,185,185,185,255,255,255,255,255]),3,1,THREE.RGBAFormat);
+grad.minFilter=grad.magFilter=THREE.NearestFilter;grad.needsUpdate=true;
+const toon=(c,o)=>new THREE.MeshToonMaterial(Object.assign({color:col(c),gradientMap:grad},o||{}));
+const OL=new THREE.MeshBasicMaterial({color:col('#14102a'),side:THREE.BackSide});
+function outline(m,w){const o=new THREE.Mesh(m.geometry,OL);o.scale.setScalar(1+(w||.05));m.add(o);return m}
+function mesh(geo,mat,x,y,z,parent,w){const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.castShadow=m.receiveShadow=true;if(w!==0)outline(m,w);(parent||scene).add(m);return m}
+
+// lights: warm sunset fading to moonlight
+const hemi=new THREE.HemisphereLight(col('#ffd9c2'),col('#f5d6a3'),.8);scene.add(hemi);
+const key=new THREE.DirectionalLight(col('#ffcd7c'),1);key.position.set(4,9,6);key.castShadow=true;
+key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:25});key.shadow.bias=-0.0008;scene.add(key);
+const candle=new THREE.PointLight(col('#ffb347'),.3,14,1.5);candle.position.set(0,2.4,-3.3);scene.add(candle);
+// the sand itself is the pixel backdrop; this invisible floor only catches shadows
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(60,30),new THREE.ShadowMaterial({opacity:.22}));floor.rotation.x=-Math.PI/2;floor.position.y=-.16;floor.receiveShadow=true;scene.add(floor);
+
+// textures
+function cnv(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return c}
+const tex=(c,rep)=>{const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t};
+function pixTex(src){const im=new Image(),t=new THREE.Texture(im);im.onload=()=>{t.needsUpdate=true};im.src=src;t.encoding=THREE.sRGBEncoding;t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return t}
+// icon atlas: 4 x 4 cells of 32 px
+const ICON_AT=pixTex(ART.icons),ICELL={bone:[0,0],coin:[1,0],shell:[2,0],sanddollar:[3,0],star:[0,1],heart:[1,1],zzz:[2,1],gull1:[3,1],gull2:[0,2],fw1:[0,3],fw2:[1,3],fw3:[2,3],fw4:[3,3]};
+function iconTex(name){const t=ICON_AT.clone();t.repeat.set(.25,.25);setCell(t,ICELL[name]);t.needsUpdate=!!ICON_AT.image.complete;
+  if(!ICON_AT.image.complete)ICON_AT.image.addEventListener('load',()=>{t.needsUpdate=true});return t}
+function setCell(t,[c,r]){t.offset.set(c*.25,1-(r+1)*.25)}
+const TEX={};['bone','coin','shell','star','heart','zzz','sanddollar'].forEach(k=>TEX[k]=iconTex(k));['fish','tennis','feather'].forEach(k=>TEX[k]=pixTex(ART[k]));TEX.pickle=pixTex(ART.ipickle);TEX.taco=pixTex(ART.itaco);
+// dreidel skins
+const SKINS=[['Sea glass',ART.skins[0]],['Abalone',ART.skins[1]],['Brindle',ART.skins[2]]].map(([n,src])=>{const im=new Image(),t=new THREE.Texture(im);im.onload=()=>{t.needsUpdate=true;if(SKINS&&SKINS[skin]&&SKINS[skin].im===im)drawFaces(),faceTex.forEach(x=>x.needsUpdate=true)};im.src=src;t.encoding=THREE.sRGBEncoding;return{n,t,im}});
+let skin=0;try{skin=+localStorage.getItem('dreidel-skin')||0}catch(e){}if(!(skin>=0&&skin<3))skin=0;
+
+// dreidel faces: Marvin photos in frames over the chosen skin
+const faceCanvases=LET.map(()=>document.createElement('canvas'));let photos=null;
+photos=LET.map(l=>{const im=new Image();im.onload=()=>{drawFaces();if(typeof faceTex!=='undefined')faceTex.forEach(t=>t.needsUpdate=true)};im.src=l.img;return im});
+function drawFaces(){faceCanvases.forEach((c,i)=>{c.width=c.height=512;const g=c.getContext('2d');
+  const sk=typeof SKINS!=='undefined'&&SKINS[skin]&&SKINS[skin].im;if(sk&&sk.complete&&sk.naturalWidth)g.drawImage(sk,0,0,512,512);else{g.fillStyle='#379798';g.fillRect(0,0,512,512)}
+  const im=photos&&photos[i];if(im&&im.complete&&im.naturalWidth)g.drawImage(im,48,48,416,416);
+  g.strokeStyle='#ffebc9';g.lineWidth=12;g.strokeRect(44,44,424,424);g.strokeStyle='#14102a';g.lineWidth=8;g.strokeRect(8,8,496,496);
+  g.beginPath();g.arc(112,400,74,0,7);g.fillStyle='#117c80';g.fill();g.lineWidth=8;g.strokeStyle='#ffebc9';g.stroke();
+  g.font='700 104px "Frank Ruhl Libre", "Times New Roman", serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle='#ffcd7c';g.fillText(LET[i].h,112,408)})}
+const faceTex=faceCanvases.map(c=>{const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t});
+drawFaces();faceTex.forEach(t=>t.needsUpdate=true);
+if(document.fonts&&document.fonts.load){Promise.race([document.fonts.load('700 168px "Frank Ruhl Libre"','נגהש'),new Promise(r=>setTimeout(r,2500))]).then(()=>{drawFaces();faceTex.forEach(t=>t.needsUpdate=true)}).catch(()=>{})}
+
+// picnic board
+const plank=new THREE.BoxGeometry(7.2,.14,.76);
+for(let i=0;i<7;i++)mesh(plank,toon(i%2?'#a87954':'#9a6c4a'),0,-.07,(i-3)*.8,null,.012);
+
+// dreidel: root (position) > prec (rot y) > lean (rot z) > spin (rot y)
+const glass=toon('#ffffff',{map:SKINS[skin].t}),gold=toon('#ffcd7c');
+const root=new THREE.Group(),prec=new THREE.Group(),lean=new THREE.Group(),spin=new THREE.Group();
+root.add(prec);prec.add(lean);lean.add(spin);scene.add(root);
+const sideMat=faceTex.map(t=>new THREE.MeshToonMaterial({map:t,gradientMap:grad}));
+// box material order: +x,-x,+y,-y,+z,-z
+const body=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),[sideMat[0],sideMat[2],glass,glass,sideMat[1],sideMat[3]]);body.position.y=1.1;outline(body,.06);
+const coneG=new THREE.ConeGeometry(.707,.6,4,1);coneG.rotateX(Math.PI);coneG.rotateY(Math.PI/4);
+const cone=outline(new THREE.Mesh(coneG,glass),.08);cone.position.y=.3;
+const handle=outline(new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.7,16),gold),.12);handle.position.y=1.95;
+const knob=outline(new THREE.Mesh(new THREE.SphereGeometry(.14,16,12),gold),.15);knob.position.y=2.3;
+const trimG=new THREE.BoxGeometry(1.03,.05,1.03);
+const t1=new THREE.Mesh(trimG,gold);t1.position.y=.62;const t2=new THREE.Mesh(trimG,gold);t2.position.y=1.58;
+[body,cone,handle,knob,t1,t2].forEach(m=>{m.castShadow=true;spin.add(m)});
+const NORMALS=[[new THREE.Vector3(1,0,0),0],[new THREE.Vector3(0,0,1),1],[new THREE.Vector3(-1,0,0),2],[new THREE.Vector3(0,0,-1),3]];
+function setSkin(i){skin=i;glass.map=SKINS[i].t;glass.needsUpdate=true;drawFaces();faceTex.forEach(t=>t.needsUpdate=true);try{localStorage.setItem('dreidel-skin',i)}catch(e){}}
+
+// the pot: a pile of gelt on the front-right of the board, one coin per gelt
+const potG=new THREE.Group();scene.add(potG);const coins=[];
+{const cg=new THREE.CylinderGeometry(.2,.2,.07,18),st=[[0,0],[.43,.08],[-.38,.16],[.08,-.4],[.36,-.36]];
+ for(let i=0;i<45;i++){const s=st[i%5],h=Math.floor(i/5),m=mesh(cg,gold,s[0]+(Math.random()-.5)*.04,.04+h*.075,s[1]+(Math.random()-.5)*.04,potG,.08);m.rotation.y=Math.random()*3;m.visible=false;coins.push(m)}}
+
+// menorah on the sand behind the board: candles light one per spin, rightmost first; the shamash is always lit
+const flames=[],litOrder=[4,3,2,1,-1,-2,-3,-4],MENO_Z=-3.4;
+{const m=new THREE.Group();m.position.set(0,-.16,MENO_Z);m.scale.setScalar(.92);scene.add(m);
+ mesh(new THREE.CylinderGeometry(.55,.75,.16,24),gold,0,.08,0,m,.04);mesh(new THREE.CylinderGeometry(.08,.11,1.6,12),gold,0,.9,0,m,.15);
+ mesh(new THREE.BoxGeometry(4.3,.12,.16),gold,0,1.7,0,m,.03);
+ const ft=tex(cnv(64,128,g=>{const r=g.createRadialGradient(32,80,2,32,72,46);r.addColorStop(0,'rgba(255,255,230,1)');r.addColorStop(.25,'rgba(255,205,100,.95)');r.addColorStop(.6,'rgba(255,130,60,.35)');r.addColorStop(1,'rgba(255,80,0,0)');g.fillStyle=r;g.fillRect(0,0,64,128)}));
+ const fm=new THREE.SpriteMaterial({map:ft,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true});
+ const cc=['#fa775c','#379798','#ffebc9'];
+ for(let i=-4;i<=4;i++){const x=i*.5,y=i===0?2.1:1.8;
+  if(i===0)mesh(new THREE.CylinderGeometry(.04,.04,.4,8),gold,0,1.9,0,m,0);
+  mesh(new THREE.CylinderGeometry(.1,.07,.12,12),gold,x,y,0,m,.08);
+  mesh(new THREE.CylinderGeometry(.05,.05,.46,10),toon(cc[(i+4)%3]),x,y+.29,0,m,.12);
+  const f=new THREE.Sprite(fm);f.position.set(x,y+.66,0);f.scale.set(.22,.38,1);f.visible=i===0;f.userData={i,pop:0};m.add(f);flames[i+4]=f}}
+
+// the cast: four pixel sprites, each a 4 x 7 atlas of 64 px frames with feet on the line at y=60.
+// Rows: idle, watch, gimel, nun, hei, shin, travel. Every row faces right except Marvin's idle and nun rows.
+const ANIM={idle:{row:0,n:2},watch:{row:1,n:3},dig:{row:2,n:4,fps:9},eyes:{row:3,n:2,fps:2.2},stretch:{row:4,n:3,fps:2.5,once:1},nap:{row:5,n:2,fps:1.1},zoom:{row:6,n:4,fps:11}};
+const ROSTER=[
+  {id:'marvin',name:'Marvin',kind:'the pit bull',left:[0,3],treat:'bone'},
+  {id:'edgar',name:'Edgar',kind:'the cat',treat:'fish'},
+  {id:'jasper',name:'Jasper',kind:'the golden retriever',treat:'tennis'},
+  {id:'barney',name:'Barney',kind:'the barn owl',treat:'feather',fly:1},
+  {id:'pickle',name:'Pickle',kind:'the tuxedo cat',treat:'pickle'},
+  {id:'taco',name:'Taco',kind:'the chunky cat',treat:'taco'}];
+// the friends playing this game, in turn order; waiting spots along the back of the board
+let CAST=[];const SLOTS=[[-.95,-2.5],[-.58,-2.75],[.58,-2.75],[.95,-2.5],[-.24,-2.95]],USE={1:[0],2:[0,3],3:[0,1,3],4:[0,1,2,3],5:[0,1,4,2,3]};let ONLINE=null;
+ROSTER.forEach((c,i)=>{c.i=i;c.tex=pixTex(ART[c.id]);c.tex.repeat.set(.25,1/7);
+  c.spr=new THREE.Sprite(new THREE.SpriteMaterial({map:c.tex,transparent:true,alphaTest:.5}));c.spr.center.set(.5,4/64);c.spr.scale.set(2.3,2.3,1);scene.add(c.spr);
+  Object.assign(c,{a:'idle',t:0,x:0,z:-2.6,goal:null,run:0,puff:0,g:10,fy:0,slot:0,sz:-2.6});c.spr.visible=false});
+let turn=0;const cur=()=>CAST[turn];
+function act(c,a){if(c.a!==a){c.a=a;c.t=0}if(a==='idle'||a==='watch'||a==='zoom')c.goal=null}
+// after a landing the spinner trots (or flies) over to read the dreidel
+function visit(c){if(reduce)return;const p=new THREE.Vector3();spin.localToWorld(p.set(0,1.1,0));
+  const m=Math.min(K,1.4),cx=p.x+Math.cos(D.phi)*3.2*m,cz=p.z-Math.sin(D.phi)*3.2*m,dir=new THREE.Vector3(cx-p.x,0,cz-p.z).normalize(),right=new THREE.Vector3().crossVectors(dir.clone().negate(),new THREE.Vector3(0,1,0)).normalize();
+  c.goal={x:p.x-right.x*1.35+dir.x*.45,z:p.z-right.z*1.35+dir.z*.45}}
+const camRight=new THREE.Vector3(1,0,0);
+const halfW=z=>Math.tan(THREE.MathUtils.degToRad(cam.fov/2))*Math.max(4,cam.position.z-z)*cam.aspect;
+const stageX=()=>Math.max(-3.2,Math.min(-1.5,-halfW(1.7)*.5));
+// whoever is spinning stands front-left of the board; the others wait along the back
+function home(c){return c===cur()&&!finaleOn?[stageX(),1.7]:[c.slot*Math.min(3.4,halfW(c.sz)*.82),c.sz]}
+function actorFrame(c,dt,T){c.t+=dt;const A=ANIM[c.a];let f=0,row=A.row,y=0,faceR=c.x<D.x;
+  if(c.a==='idle')f=((T+c.i*.9)%3.2)<.16?1:0;
+  else if(c.a==='watch'){const dx=D.x-c.x;f=dx>.9?2:dx<-.9?0:1;if(D.mode==='spin'&&Math.sin(T*1.7+c.i*2)>.85)f=1}
+  else{const k=Math.floor(c.t*A.fps);f=A.once?Math.min(A.n-1,k):k%A.n}
+  if(c.a==='zoom'){c.run+=dt;const w=Math.min(3.6,halfW(-1.8)*.78);c.x=Math.sin(c.run*1.4)*w;c.z=-1.8;faceR=Math.cos(c.run*1.4)>0;
+    y=c.fly?1.1+Math.sin(c.run*3)*.3:Math.abs(Math.sin(c.run*11))*.18;c.puff+=dt;if(c.puff>.35&&!reduce){c.puff=0;emit(Math.random()<.6?'heart':c.treat,1,new THREE.Vector3(c.x,.6+y,c.z),'float')}}
+  else{let[gx,gz]=home(c);if(c.goal){gx=c.goal.x;gz=c.goal.z}const dx=gx-c.x,dz=gz-c.z,d=Math.hypot(dx,dz);
+    if(d>.08){const st=Math.min(d,dt*(c.fly?5:4.5));c.x+=dx/d*st;c.z+=dz/d*st;row=6;f=Math.floor(T*11)%4;faceR=(dx*camRight.x+dz*camRight.z)>0;c.fy=Math.min(1,c.fy+dt*4);
+      y=c.fly?0:Math.abs(Math.sin(T*22))*.1}
+    else c.fy=Math.max(0,c.fy-dt*3);
+    if(c.fly)y=c.fy*(1+Math.sin(T*9)*.08)}
+  c.spr.position.set(c.x,y,c.z);const sc=2.3*(c===cur()||finaleOn||c.goal?1:.86);c.spr.scale.x+=(sc-c.spr.scale.x)*Math.min(1,dt*6);c.spr.scale.y=c.spr.scale.x;
+  const natR=!(c.left||[]).includes(row),flip=row!==1&&faceR!==natR;
+  c.tex.repeat.x=flip?-.25:.25;c.tex.offset.set(flip?(f+1)*.25:f*.25,1-(row+1)/7)}
+
+// camera framing; the 3D ground is lined up with the backdrop's shoreline
+const camPos=new THREE.Vector3(0,5,9),camTgt=new THREE.Vector3(0,1,0),wantPos=new THREE.Vector3(),wantTgt=new THREE.Vector3();let K=1,shake=0,offY=0;
+function frame(){const w=app.clientWidth,h=app.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();K=w/h<1?Math.pow(h/w,.62):1;placeFoam()}
+function shore(){const W=app.clientWidth,H=app.clientHeight,port=W/H<=1,iw=port?1080:1920,ih=port?1920:1080,s=Math.max(W/iw,H/ih);return{s,y:H-ih*s+(port?1215:711)*s,W,H}}
+const REF=new THREE.Vector3(0,-.16,MENO_Z+.3),pv=new THREE.Vector3();
+function alignToShore(dt,close){const sh=shore();cam.clearViewOffset();cam.updateMatrixWorld();pv.copy(REF).project(cam);
+  const want=close?0:((1-pv.y)/2*sh.H)-(sh.y+sh.H*.015);offY+=(want-offY)*(1-Math.exp(-dt*3));cam.setViewOffset(sh.W,sh.H,0,offY,sh.W,sh.H)}
+function placeFoam(){const sh=shore(),f=$('#foam');f.style.top=(sh.y-24*sh.s)+'px';f.style.height=(32*sh.s)+'px';f.style.backgroundSize=`${256*sh.s}px ${32*sh.s}px`}
+const ro=new ResizeObserver(frame);ro.observe(app);frame();
+
+// night falls one candle at a time: the night backdrop fades in over the sunset one
+const NIGHT={v:0,target:0};let foamF=0,foamT=0;
+function world(dt,T){NIGHT.v+=(NIGHT.target-NIGHT.v)*(1-Math.exp(-dt*.8));const n=NIGHT.v;
+  $('#bgN').style.opacity=n.toFixed(3);app.style.setProperty('--day',Math.max(0,1-n*1.5).toFixed(3));
+  hemi.color.copy(mixC('#ffd9c2','#82b8aa',n));hemi.groundColor.copy(mixC('#f5d6a3','#3b2d89',n));hemi.intensity=.8-.3*n;
+  key.color.copy(mixC('#ffcd7c','#b4c4ff',n));key.intensity=1-.45*n;
+  const lit=flames.filter(f=>f.visible).length;candle.intensity=(.15+lit*.13)*(1+.1*Math.sin(T*11));
+  flames.forEach((f,i)=>{if(!f.visible)return;f.userData.pop=Math.max(0,f.userData.pop-dt*2);const k=1+.12*Math.sin(T*13+i*2.1)+.08*Math.sin(T*23+i)+f.userData.pop;f.scale.set(.22*(2-k)*.9+f.userData.pop*.2,.38*k,1)});
+  foamT+=dt;if(foamT>.22&&!reduce){foamT=0;foamF=(foamF+1)%4;$('#foam').className='foam f'+(foamF+1)}
+  potG.position.set(Math.min(3.3,Math.max(1.5,halfW(1.2)*.62)),0,1.2);CAST.forEach(c=>actorFrame(c,dt,T))}
+
+// particles from the icon sheet, and pixel fireworks for the eighth night
+const parts=[],fws=[];
+function emit(icon,n,o,mode){for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX[icon],transparent:true,depthWrite:false,alphaTest:.3}));s.position.copy(o);const sz=mode==='pop'?.42:.55;s.scale.set(sz,sz,1);s.visible=false;scene.add(s);
+  const a=Math.random()*6.283,sp=mode==='pop'?1.4+Math.random()*2.2:.3;
+  parts.push({s,v:new THREE.Vector3(Math.cos(a)*sp,mode==='pop'?3+Math.random()*3:mode==='sink'?-.25:.9+Math.random()*.6,Math.sin(a)*sp),g:mode==='pop'?9:0,life:mode==='pop'?2.2:2.6,age:mode==='pop'?0:-i*.3,mode})}}
+function updParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.age+=dt;if(p.age<0)continue;p.s.visible=true;
+  p.v.y-=p.g*dt;p.s.position.addScaledVector(p.v,dt);if(p.mode==='pop'&&p.s.position.y<.2){p.s.position.y=.2;p.v.y*=-.35;p.v.x*=.6;p.v.z*=.6}
+  if(p.mode!=='pop')p.s.position.x+=Math.sin(p.age*3+i)*dt*.35;
+  const k=1-p.age/p.life;p.s.material.opacity=Math.min(1,k*3);if(k<=0){scene.remove(p.s);p.s.material.dispose();parts.splice(i,1)}}
+  for(let i=fws.length-1;i>=0;i--){const f=fws[i];f.age+=dt;const fr=Math.min(3,Math.floor(f.age/.22));setCell(f.t,ICELL['fw'+(fr+1)]);f.s.scale.setScalar(f.size*(1+f.age*.25));
+    f.s.material.opacity=f.age>.66?Math.max(0,1-(f.age-.66)/.5):1;if(f.age>1.2){scene.remove(f.s);f.t.dispose();f.s.material.dispose();fws.splice(i,1)}}}
+function firework(){const t=iconTex('fw1'),s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  s.position.set((Math.random()-.5)*12,6.5+Math.random()*4,-16-Math.random()*6);const size=4+Math.random()*2.5;s.scale.setScalar(size);scene.add(s);fws.push({s,t,age:0,size});boom()}
+
+// sound
+let ready=true,backT=0;
+let ac=null,muted=false,master=null,NOISE=null;
+function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=muted?0:1;const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;master.connect(comp).connect(ac.destination);
+  NOISE=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){ac=null}}
+  if(ac&&ac.state!=='running')ac.resume().catch(()=>{});return ac}
+const OUT=()=>master;
+function tone(f,t,dur,vol,type,dst){const a=ac;if(!a||muted)return;const o=a.createOscillator(),g=a.createGain(),n=a.currentTime+t;o.type=type||'sine';o.frequency.value=f;
+  g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(vol,n+.005);g.gain.exponentialRampToValueAtTime(.0001,n+dur);o.connect(g).connect(dst||OUT());o.start(n);o.stop(n+dur+.05)}
+function noise(t,dur,type,freq,vol,dst){const a=ac;if(!a||muted)return;const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=NOISE;f.type=type;f.frequency.value=freq;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f).connect(g).connect(dst||OUT());s.start(t,Math.random()*1.5);s.stop(t+dur+.02)}
+function clack(){const a=ac;if(!a||muted)return;noise(a.currentTime,.12,'bandpass',900,.9);tone(180,0,.15,.25,'triangle')}
+// music box note with a bell partial
+function mbox(t,f,vol){const a=ac;if(!a||muted)return;[[1,1],[3.01,.25],[5.2,.06]].forEach(([m,v])=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=f*m;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.9/m+.15);o.connect(g).connect(OUT());o.start(t);o.stop(t+1.2)})}
+// a synthesized bark: size 0 = tiny dog, 1 = big dog
+function bark(t,f,size,dst){const a=ac;if(!a||muted)return;const o=a.createOscillator(),bp=a.createBiquadFilter(),g=a.createGain();o.type='sawtooth';
+  o.frequency.setValueAtTime(f*1.3,t);o.frequency.exponentialRampToValueAtTime(f,t+.035);o.frequency.exponentialRampToValueAtTime(f*.72,t+.18);
+  bp.type='bandpass';bp.frequency.value=1900-size*1200;bp.Q.value=1.1;const v=.28+size*.12;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.2);
+  o.connect(bp).connect(g).connect(dst||OUT());o.start(t);o.stop(t+.22);noise(t,.05,'highpass',1400-size*700,.12+size*.08,dst)}
+function howl(t,f,dur,dst){const a=ac;if(!a||muted)return;const o=a.createOscillator(),lp=a.createBiquadFilter(),g=a.createGain(),l=a.createOscillator(),lg=a.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(f*.8,t);o.frequency.exponentialRampToValueAtTime(f,t+.3);o.frequency.setValueAtTime(f,t+dur*.7);o.frequency.exponentialRampToValueAtTime(f*.78,t+dur);
+  l.frequency.value=5.5;lg.gain.value=f*.025;l.connect(lg).connect(o.frequency);lp.type='lowpass';lp.frequency.value=1300;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.2);g.gain.setValueAtTime(.16,t+dur*.7);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(lp).connect(g).connect(dst||OUT());o.start(t);l.start(t);o.stop(t+dur+.05);l.stop(t+dur+.05)}
+function woof(t0){const a=ac;if(!a)return;const t=t0||a.currentTime;bark(t,260,1);bark(t+.24,240,1)}
+const hz=(base,s)=>base*Math.pow(2,s/12);
+
+// ---- Kawaii chiptune klezmer engine ----
+// Pulse-wave lead with klezmer ornaments, a sparkly octave echo, fast chord arpeggios,
+// a bulgar (3+3+2) triangle bass and little noise drums. Chords follow the songbook charts.
+const WAVES={};
+function pulse(d){if(WAVES[d])return WAVES[d];const N=32,re=new Float32Array(N),im=new Float32Array(N);for(let n=1;n<N;n++)re[n]=2/(n*Math.PI)*Math.sin(n*Math.PI*d);return WAVES[d]=ac.createPeriodicWave(re,im)}
+const C4=261.63,CHORDS={C:[0,[0,4,7]],G7:[-5,[-1,2,5,7]],G:[-5,[-1,2,7]],Dm:[2,[2,5,9]],A7:[-3,[1,4,7,9]],Am:[-3,[0,4,9]],F:[-7,[0,5,9]]};
+function vLead(t,f,dur,o,v,dst){const a=ac,os=a.createOscillator(),g=a.createGain(),lf=a.createOscillator(),lg=a.createGain();os.setPeriodicWave(pulse(.25));
+  const up=Math.pow(2,2/12);os.frequency.setValueAtTime(f,t);
+  if(o==='g'){os.frequency.setValueAtTime(f*up,t);os.frequency.setValueAtTime(f,t+.05)}               // grace note from above
+  if(o==='k'){os.frequency.setValueAtTime(f,t);os.frequency.setValueAtTime(f*Math.pow(2,1/12),t+dur*.7);os.frequency.setValueAtTime(f,t+dur*.7+.04)} // krekhts "sob" flip
+  if(o==='t'){for(let x=t,i=0;x<t+dur*.85;x+=.055,i++)os.frequency.setValueAtTime(i%2?f*up:f,x)}        // trill
+  lf.frequency.value=6.2;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.018,t+Math.min(.25,dur));lf.connect(lg).connect(os.frequency);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.setValueAtTime(v,t+dur*.8);g.gain.linearRampToValueAtTime(0,t+dur*.95);
+  os.connect(g).connect(dst);os.start(t);lf.start(t);os.stop(t+dur);lf.stop(t+dur)}
+function vBlip(t,f,dur,duty,v,dst){const os=ac.createOscillator(),g=ac.createGain();os.setPeriodicWave(pulse(duty));os.frequency.value=f;
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+dur);os.connect(g).connect(dst);os.start(t);os.stop(t+dur+.01)}
+function vBass(t,f,dur,dst){const os=ac.createOscillator(),g=ac.createGain();os.type='triangle';os.frequency.value=f;
+  g.gain.setValueAtTime(.3,t);g.gain.setValueAtTime(.3,t+dur*.7);g.gain.linearRampToValueAtTime(0,t+dur);os.connect(g).connect(dst);os.start(t);os.stop(t+dur+.01)}
+function vKick(t,dst){const os=ac.createOscillator(),g=ac.createGain();os.frequency.setValueAtTime(160,t);os.frequency.exponentialRampToValueAtTime(45,t+.1);
+  g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.13);os.connect(g).connect(dst);os.start(t);os.stop(t+.14)}
+// build one song into events. bars: [melody [[semi from C5, beats, ornament]], chords per beat]
+function build(bars,{echo=true}={}){const E=[];let b=0;
+  bars.forEach(([mel,ch])=>{let t=b;
+    mel.forEach(([n,d,o])=>{if(n!==null){E.push({b:t,k:'lead',n,d,o});if(echo&&d>=1)E.push({b:t+.75,k:'echo',n:n+12,d:.4})}t+=d});
+    ch.forEach((c,i)=>{const[r,tones]=CHORDS[c];for(let s=0;s<4;s++)E.push({b:b+i+s*.25,k:'arp',n:tones[s%tones.length]+12-12});});
+    const r0=CHORDS[ch[0]][0],r2=CHORDS[ch[2]][0];
+    [[0,r0],[1.5,r0],[3,r2+7>12?r2-5:r2+7]].forEach(([x,n])=>{E.push({b:b+x,k:'bass',n:n-12,d:x===3?.9:1.3});E.push({b:b+x,k:'kick'})});
+    for(let s=0;s<8;s++)E.push({b:b+s*.5,k:s%4===2?'snare':'hat'});
+    b+=4});
+  E.sort((x,y)=>x.b-y.b);return{E,len:b}}
+function playEv(ev,now,spb,p,dst){const f=n=>C4*Math.pow(2,n/12)*p;
+  switch(ev.k){case'lead':vLead(now,f(ev.n+12),ev.d*spb,ev.o,.11,dst);break;
+    case'echo':vBlip(now,f(ev.n+12),.35,.125,.03,dst);break;
+    case'arp':vBlip(now,f(ev.n+12),Math.min(.09,spb*.24),.125,.028,dst);break;
+    case'bass':vBass(now,f(ev.n),ev.d*spb*.5,dst);break;
+    case'kick':vKick(now,dst);break;
+    case'hat':noise(now,.03,'highpass',7000,.07,dst);break;
+    case'snare':noise(now,.09,'bandpass',1900,.22,dst);break}}
+function Player(song,bpm){return{song,bps:bpm/60,pos:0,base:0,idx:0,
+  tick(dt,rate,p,dst){this.pos+=dt*this.bps*rate;const now=ac.currentTime,spb=1/(this.bps*Math.max(rate,.15)),E=this.song.E;
+    while(this.base+E[this.idx].b<=this.pos){if(!muted)playEv(E[this.idx],now,spb,p,dst);if(++this.idx>=E.length){this.idx=0;this.base+=this.song.len}}},
+  reset(at){this.pos=at||0;this.base=0;this.idx=0}}}
+
+// Spin song: I Have a Little Dreidel (Goldfarb & Grossman, 1927). Chords from the songbook chart.
+const DREIDEL=build([
+  [[[7,.5],[4,.5],[7,.5],[4,.5],[7,.5],[4,.5],[7,1,'g']],['C','C','G7','C']],     // I have a little dreidel
+  [[[7,.5],[5,.5],[4,.5],[2,.5],[4,.5],[5,1.5,'t']],['C','C','G7','G7']],         // I made it out of clay
+  [[[5,.5],[2,.5],[5,.5],[2,.5],[4,.5],[1,.5],[2,1,'k']],['Dm','Dm','A7','Dm']],  // and when it's dry and ready
+  [[[5,.5],[4,.5],[2,.5],[-1,.5],[0,2,'g']],['G7','G7','C','C']],                 // then dreidel I shall play
+  [[[7,.5],[12,.5],[12,.5],[14,.5],[14,.5],[16,.5],[16,1,'g']],['C','C','C','C']],// oh dreidel, dreidel, dreidel
+  [[[16,.5],[14,.5],[12,.5],[11,.5],[14,.5],[11,.5],[7,1,'k']],['C','C','G7','G7']],// I made it out of clay
+  [[[7,.5],[12,.5],[12,.5],[14,.5],[14,.5],[16,.5],[16,1,'g']],['C','C','C','C']],// oh dreidel, dreidel, dreidel
+  [[[17,.5],[14,.5],[11,.5],[7,.5],[12,2,'t']],['G7','G7','C','C']]]);            // now dreidel I shall play
+// Between spins: Ma'oz Tzur (traditional), lines 1, 2 (same music), 3, then 4 twice, with the chart's intro.
+const MZ1=[[[[7,1],[12,1,'g'],[12,1],[9,1]],['C','C','Am','Am']],[[[9,1],[12,1],[7,2,'t']],['F','F','C','C']],
+           [[[5,1],[7,1],[4,1],[7,1,'g']],['G7','G7','C','C']],[[[4,1],[5,1],[2,1],[0,1,'k']],['A7','Dm','G7','C']]];
+const MZ3=[[[[4,1],[7,1],[9,1],[12,1,'g']],['C','C','F','F']],[[[11,1],[14,1],[12,2,'t']],['G7','G7','C','C']],
+           [[[12,1],[11,1],[9,1],[9,1,'k']],['Am','G','F','A7']],[[[14,1],[12,1],[11,1],[7,1]],['Dm','Dm','G7','G7']]];
+const MZ4=[[[[12,1],[12,1],[11,1],[14,1,'g']],['C','C','G7','G7']],[[[12,1],[16,1],[14,2,'t']],['C','C','G','G']],
+           [[[16,1],[12,1],[9,1],[12,1]],['C','C','F','F']],[[[11,1],[14,.5],[11,.5],[12,2,'k']],['G7','G7','C','C']]];
+const MZI=[[[[16,.5],[14,.5],[12,.5],[14,.5],[16,1],[19,1]],['C','C','Am','F']],[[[17,.5],[16,.5],[14,.5],[11,.5],[12,2,'t']],['C','G7','C','C']]];
+const MAOZ=build([...MZI,...MZ1,...MZ1,...MZ3,...MZ4,...MZ4]);
+
+const S={t:0,r:0,dive:0,whir:null,wg:null,wf:null,pl:Player(DREIDEL,150)};
+function ratchet(){const a=ac;if(!a||muted)return;let t=a.currentTime;for(let i=0;i<11;i++){noise(t,.025,'highpass',3200,.35);t+=.09-i*.006}}
+function windDown(){const a=ac;if(!a||muted)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.setPeriodicWave(pulse(.5));o.frequency.setValueAtTime(1046,t);o.frequency.exponentialRampToValueAtTime(90,t+1.2);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+1.25);o.connect(g).connect(OUT());o.start(t);o.stop(t+1.3)}
+function musicSpinStart(){const a=audio();S.t=0;S.r=0;S.dive=0;S.pl.reset();if(!a)return;choirStop();ratchet();
+  if(S.whir)try{S.whir.stop()}catch(e){}
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=NOISE;s.loop=true;f.type='bandpass';f.Q.value=3;g.gain.value=0;s.connect(f).connect(g).connect(OUT());s.start();Object.assign(S,{whir:s,wg:g,wf:f})}
+function musicTick(dt){if(!ac)return;const spinning=D.mode==='spin',falling=D.mode==='fall';
+  if(spinning||falling){S.t+=dt;const wind=Math.min(1,S.t/1.1),end=Math.min(1,Math.max(0,(D.w-4)/2));
+    S.r=spinning?wind*(.55+.45*end):Math.max(.05,S.r*(1-dt*3.2));if(spinning&&D.w<6&&!S.dive){S.dive=1;windDown()}
+    S.pl.tick(dt,S.r,Math.pow(2,(S.r-1)*1.1),OUT());
+    if(S.wg){const n=ac.currentTime;S.wf.frequency.setTargetAtTime(140+D.w*40,n,.05);S.wg.gain.setTargetAtTime(muted?0:(spinning?.035*wind*(.4+.6*end):0),n,spinning?.05:.15)}}
+  else if(S.whir){try{S.whir.stop(ac.currentTime+.3)}catch(e){}S.whir=null}
+  choirTick(dt)}
+
+// Between spins: Ma'oz Tzur as a bouncy chiptune bulgar
+const C={on:false,bus:null,pl:Player(MAOZ,132)};
+function choirStart(){const a=audio();if(!a||C.on||muted)return;C.on=true;C.pl.reset(-.5);C.bus=a.createGain();C.bus.gain.value=.9;C.bus.connect(OUT());
+}
+function choirStop(){if(!C.on)return;C.on=false;if(C.bus&&ac){const b=C.bus;b.gain.setTargetAtTime(0,ac.currentTime,.03);setTimeout(()=>b.disconnect(),400)}C.bus=null}
+function choirTick(dt){if(C.on&&ac)C.pl.tick(dt,1,1,C.bus)}
+
+// beach sounds: rolling surf, seagulls at sunset, fireworks and a finale fanfare
+let surf=null,gullT=6;
+function surfStart(){const a=ac;if(!a||surf)return;const s=a.createBufferSource(),lp=a.createBiquadFilter(),g=a.createGain(),l=a.createOscillator(),lg=a.createGain();
+  s.buffer=NOISE;s.loop=true;lp.type='lowpass';lp.frequency.value=520;g.gain.value=.05;l.frequency.value=.11;lg.gain.value=.04;l.connect(lg).connect(g.gain);s.connect(lp).connect(g).connect(OUT());s.start();l.start();surf={s,g}}
+function gull(){const a=ac;if(!a||muted)return;let t=a.currentTime;for(let k=0;k<3;k++){const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.setValueAtTime(1500,t);o.frequency.exponentialRampToValueAtTime(2300,t+.06);o.frequency.exponentialRampToValueAtTime(1150,t+.22);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.045,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.24);o.connect(g).connect(OUT());o.start(t);o.stop(t+.26);t+=.3}}
+function gullTick(dt){if(!ac||ac.state!=='running'||NIGHT.v>.6)return;gullT-=dt;if(gullT<0){gull();gullT=12+Math.random()*14}}
+function boom(){const a=ac;if(!a||muted)return;const t=a.currentTime;noise(t,.7,'lowpass',420,.55);for(let i=0;i<9;i++)noise(t+.25+Math.random()*.6,.03,'highpass',5000,.12)}
+function fanfare(){const a=ac;if(!a||muted)return;const f=n=>C4*2*Math.pow(2,n/12);let t=a.currentTime+.05;
+  [[0,.12],[4,.12],[7,.12],[12,.3],[7,.12],[12,.12],[16,1]].forEach(([n,d])=>{vLead(t,f(n),d+.05,d>.5?'t':null,.12,OUT());vBlip(t,f(n+12),.3,.125,.04,OUT());t+=d});
+  [0,7,12].forEach((n,i)=>vBass(a.currentTime+.05+i*.36,C4/2*Math.pow(2,n/12),.5,OUT()))}
+
+// each friend's voice: Marvin's bark, Jasper's deeper woof, Edgar's meow and Barney's hoot
+function meow(t,k,p){p=p||1;const a=ac;if(!a||muted)return;const o=a.createOscillator(),bp=a.createBiquadFilter(),g=a.createGain(),d=.55*k;o.type='sawtooth';
+  o.frequency.setValueAtTime(520*p,t);o.frequency.linearRampToValueAtTime(820*p,t+d*.35);o.frequency.exponentialRampToValueAtTime(480*p,t+d);bp.type='bandpass';bp.Q.value=3;
+  bp.frequency.setValueAtTime(900,t);bp.frequency.linearRampToValueAtTime(2200,t+d*.4);bp.frequency.exponentialRampToValueAtTime(1000,t+d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.05);g.gain.setValueAtTime(.3,t+d*.7);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(bp).connect(g).connect(OUT());o.start(t);o.stop(t+d+.05)}
+function hoot(t,f,d){const a=ac;if(!a||muted)return;const o=a.createOscillator(),g=a.createGain(),v=a.createOscillator(),vg=a.createGain();o.type='sine';o.frequency.setValueAtTime(f*1.06,t);o.frequency.exponentialRampToValueAtTime(f,t+d);
+  v.frequency.value=7;vg.gain.value=f*.012;v.connect(vg).connect(o.frequency);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+d*.3);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(OUT());o.start(t);v.start(t);o.stop(t+d+.05);v.stop(t+d+.05)}
+function voice(c,t,soft){if(!ac||muted)return;const id=c.id;
+  if(id==='marvin'){if(soft)bark(t,520,.4);else{woof(t);bark(t+.5,700,.1);bark(t+.65,760,.1)}}
+  else if(id==='jasper'){bark(t,190,1.2);if(!soft){bark(t+.3,175,1.2);bark(t+.62,205,1)}}
+  else if(id==='edgar'){meow(t,soft?.8:1);if(!soft)meow(t+.7,.6)}
+  else if(id==='pickle'){meow(t,.45,1.35);meow(t+.22,.45,1.5);if(!soft)meow(t+.5,.7,1.3)}
+  else if(id==='taco'){meow(t,soft?1.2:1.5,.62);if(!soft)bark(t+.95,150,.5)}
+  else{hoot(t,392,.35);hoot(t+.45,349,.6);if(!soft)hoot(t+1.2,392,.5)}}
+// result stingers
+function stinger(f,c){const a=audio();if(!a||muted)return;const t=a.currentTime;
+  if(f===0){[[196,0,.32],[185,.36,.32],[175,.72,.32],[165,1.08,1]].forEach(([fr,dt,d],i)=>{const o=a.createOscillator(),lp=a.createBiquadFilter(),g=a.createGain();o.type='sawtooth';o.frequency.value=fr;
+      if(i===3){const l=a.createOscillator(),lg=a.createGain();l.frequency.value=6;lg.gain.value=5;l.connect(lg).connect(o.frequency);l.start(t+dt);l.stop(t+dt+d)}
+      lp.type='lowpass';lp.frequency.value=800;g.gain.setValueAtTime(0,t+dt);g.gain.linearRampToValueAtTime(.18,t+dt+.03);g.gain.setValueAtTime(.18,t+dt+d*.7);g.gain.exponentialRampToValueAtTime(.001,t+dt+d);
+      o.connect(lp).connect(g).connect(OUT());o.start(t+dt);o.stop(t+dt+d+.05)});
+    const o=a.createOscillator(),g=a.createGain(),w=t+2.2;o.frequency.setValueAtTime(1100,w);o.frequency.exponentialRampToValueAtTime(650,w+.5);g.gain.setValueAtTime(0,w);g.gain.linearRampToValueAtTime(.08,w+.05);g.gain.exponentialRampToValueAtTime(.001,w+.55);o.connect(g).connect(OUT());o.start(w);o.stop(w+.6)}
+  else if(f===1){[0,4,7,12,16].forEach((s,i)=>mbox(t+i*.08,hz(523.25,s),.16));voice(c,t+.5)}
+  else if(f===2){const o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(450,t);o.frequency.exponentialRampToValueAtTime(1300,t+.45);o.frequency.exponentialRampToValueAtTime(600,t+.95);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.05);g.gain.setValueAtTime(.12,t+.85);g.gain.exponentialRampToValueAtTime(.001,t+1);o.connect(g).connect(OUT());o.start(t);o.stop(t+1.05);voice(c,t+1.1,1)}
+  else{for(let k=0;k<2;k++){const s0=t+k*1.3,s=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();s.buffer=NOISE;bp.type='bandpass';bp.frequency.value=320;bp.Q.value=2;
+      g.gain.setValueAtTime(0,s0);g.gain.linearRampToValueAtTime(.5,s0+.55);g.gain.exponentialRampToValueAtTime(.001,s0+.9);s.connect(bp).connect(g).connect(OUT());s.start(s0,Math.random());s.stop(s0+.95);
+      tone(1500,k*1.3+1,.25,.04)}}}
+$('#muteBtn').onclick=e=>{muted=!muted;e.currentTarget.textContent=muted?'Sound off':'Sound on';e.currentTarget.setAttribute('aria-pressed',muted);audio();
+  if(master)master.gain.setTargetAtTime(muted?0:1,ac.currentTime,.02);if(muted)choirStop();else if(ready&&D.mode!=='spin'&&D.mode!=='fall')choirStart()};
+// Phones only allow sound after a real tap, and iPhones mute web audio on the silent switch
+// unless the page also plays a media element. Unlock on every kind of gesture until it works.
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+let unlocked=false,silentEl=null;
+function silentWav(){const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function unlock(){const first=!ac,a=audio();if(!a)return;
+  if(!silentEl){try{silentEl=new Audio(silentWav());silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.volume=.01}catch(e){}}
+  if(silentEl&&silentEl.paused){const pr=silentEl.play();if(pr&&pr.catch)pr.catch(()=>{})}
+  try{const b=a.createBuffer(1,1,22050),src=a.createBufferSource();src.buffer=b;src.connect(a.destination);src.start(0)}catch(e){}
+  if(a.state!=='running'){a.resume().then(()=>{if(!unlocked){unlocked=true;startIdle()}}).catch(()=>{})}
+  else if(!unlocked){unlocked=true;startIdle()}}
+function startIdle(){surfStart();setTimeout(()=>{if(ready&&D.mode==='hold'&&!muted)choirStart()},500)}
+['touchend','click','keydown','pointerup'].forEach(ev=>addEventListener(ev,unlock,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='running')ac.resume().catch(()=>{})});
+
+// dreidel motion
+const D={mode:'hold',x:0,z:0,y:.4,phi:0,th:0,s:0,w:0,w0:1,dir:1,t:0,th0:0,s0:0,sT:0,v0:0,lift:.4};
+const FALL=.75,q=Math.PI/2;
+function contactY(th,s){const e=.5*(Math.abs(Math.cos(s))+Math.abs(Math.sin(s))),c=Math.cos(th),n=Math.sin(th);return-Math.min(0,.6*c-e*n,1.6*c-e*n,2.43*c-.13*n)}
+function startSpin(str,dir){audio();D.mode='spin';D.w0=D.w=14+30*str;D.dir=dir;D.t=0;D.lift=Math.max(D.lift,.25);musicSpinStart()}
+function upFace(){spin.updateMatrixWorld(true);let best=-2,f=0;NORMALS.forEach(([n,i])=>{const y=n.clone().transformDirection(spin.matrixWorld).y;if(y>best){best=y;f=i}});return f}
+let onLand=null;
+function faceAt(s){const a=lean.rotation.z,b=spin.rotation.y;lean.rotation.z=q;spin.rotation.y=s;lean.updateMatrixWorld(true);const f=upFace();lean.rotation.z=a;spin.rotation.y=b;lean.updateMatrixWorld(true);return f}
+function pickST(sT,dir,want){for(let k=0;k<4;k++){const c=sT+dir*k*q;if(faceAt(c)===want)return c}return sT}
+function step(dt,T){
+  if(D.mode==='hold'){const k=1-Math.exp(-dt*5);D.x+=(0-D.x)*k;D.z+=(0-D.z)*k;D.th+=(0.04-D.th)*k;D.lift+=(.45-D.lift)*k;D.y=D.lift+Math.sin(T*2)*.05;D.s+=.7*dt;D.phi+=.4*dt}
+  else if(D.mode==='spin'){D.w-=(1.4+.12*D.w)*dt;if(D.await&&D.w<4.3)D.w=4.3;D.s+=D.dir*D.w*dt;const fr=Math.min(1,1-(D.w-4)/(D.w0-4));
+    D.th=.03+.55*Math.pow(fr,2.5)+.015*Math.sin(T*15);D.phi+=D.dir*(1.4+14/Math.max(D.w,3))*dt;
+    const sp=D.th*1.6*dt;D.x+=Math.sin(D.phi)*sp;D.z+=Math.cos(D.phi)*sp;const r=Math.hypot(D.x,D.z);if(r>1.1){D.x*=1.1/r;D.z*=1.1/r}
+    D.lift*=Math.exp(-dt*12);D.y=Math.max(contactY(D.th,D.s),D.lift);
+    if(D.w<=4){D.mode='fall';D.t=0;D.th0=D.th;D.s0=D.s;D.v0=D.dir*D.w;const raw=D.s0+D.v0*FALL*.5;D.sT=D.dir>0?Math.ceil(raw/q)*q:Math.floor(raw/q)*q;if(D.want!=null)D.sT=pickST(D.sT,D.dir,D.want);D.want=null}}
+  else if(D.mode==='fall'){D.t+=dt;const u=Math.min(1,D.t/FALL),u2=u*u,u3=u2*u;
+    D.s=(2*u3-3*u2+1)*D.s0+(u3-2*u2+u)*FALL*D.v0+(-2*u3+3*u2)*D.sT;D.th=D.th0+(q-D.th0)*u2;D.phi+=D.dir*3*(1-u)*dt;D.y=contactY(D.th,D.s);
+    if(u>=1){D.mode='rest';D.t=0;clack();if(!reduce)shake=.16;const f=upFace();if(onLand){const cb=onLand;onLand=null;setTimeout(()=>cb(f),reduce?150:450)}}}
+  else if(D.mode==='rest'){D.t+=dt;D.th=q-.08*Math.exp(-7*D.t)*Math.abs(Math.sin(16*D.t));D.y=contactY(D.th,D.s)}
+  root.position.set(D.x,D.y,D.z);prec.rotation.y=D.phi;lean.rotation.z=D.th;spin.rotation.y=D.s}
+
+let last=performance.now(),T=0;const ctr=new THREE.Vector3();
+function loop(now){const rdt=Math.min(.05,(now-last)/1000);last=now;T+=rdt;
+  step(D.mode==='fall'&&!reduce?rdt*.55:rdt,T);world(rdt,T);updParts(rdt);
+  spin.localToWorld(ctr.set(0,1.1,0));
+  if(D.mode==='rest'&&!reduce){const m=Math.min(K,1.4);wantTgt.copy(ctr);wantPos.set(ctr.x+Math.cos(D.phi)*3.2*m,ctr.y+5.6*m,ctr.z-Math.sin(D.phi)*3.2*m)}
+  else if(finaleOn){wantTgt.set(0,4,-14);wantPos.set(0,3.2*K,8*K)}
+  else{wantTgt.set(D.x*.4,1.9,D.z*.4-2.2);wantPos.set(0,3.3+1.2*(K-1),8.6*K)}
+  const k=1-Math.exp(-rdt*(finaleOn?1.2:2.4));camPos.lerp(wantPos,k);camTgt.lerp(wantTgt,k);cam.position.copy(camPos);cam.lookAt(camTgt);alignToShore(rdt,(D.mode==='rest'&&!reduce)||finaleOn);camRight.setFromMatrixColumn(cam.matrixWorld,0);
+  if(shake>0){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake;shake*=Math.exp(-rdt*9);if(shake<.003)shake=0}
+  musicTick(rdt);gullTick(rdt);R.render(scene,cam);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+// turns, gelt, eight nights and the finale
+let finaleOn=false,night=1,pot=0,pending=false;
+const say=t=>{$('#msg').textContent=t};
+$('#pips').innerHTML='<i></i>'.repeat(8);
+const boardHTML=()=>CAST.map(c=>`<div class="pl" id="pl-${c.id}"><img class="cr" src="assets/crown.png" alt=""><span class="av" style="background-position:${c.i*20}% 0"></span><span class="nm">${ONLINE&&ONLINE.active()&&c.handle?esc(c.handle):c.name}</span><b>${c.g}</b><span class="dl" aria-hidden="true"></span></div>`).join('');
+function updNights(){$('#nightT').textContent=`Night ${night} of 8`;document.querySelectorAll('#pips i').forEach((p,i)=>p.classList.toggle('on',i<night));$('#potN').textContent=pot;coins.forEach((m,i)=>m.visible=i<pot)}
+function updBoard(){const mx=Math.max(...CAST.map(c=>c.g)),all=CAST.every(c=>c.g===mx);
+  CAST.forEach(c=>{const e=$('#pl-'+c.id);e.querySelector('b').textContent=c.g;e.classList.toggle('on',c===cur()&&!finaleOn);e.classList.toggle('lead',!all&&c.g===mx);e.setAttribute('aria-label',`${c.handle?c.handle+' as ':''}${c.name}: ${c.g} gelt${c===cur()&&!finaleOn?', spinning now':''}`)})}
+function delta(c,n){if(!n)return;const e=$('#pl-'+c.id+' .dl');e.textContent=(n>0?'+':'−')+Math.abs(n);e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
+function ante(){CAST.forEach(c=>{if(c.g>0){c.g--;pot++;delta(c,-1)}});updBoard();updNights()}
+function lightCandles(){flames.forEach(f=>{const k=litOrder.indexOf(f.userData.i);const on=f.userData.i===0||k>-1&&k<night;if(on&&!f.visible)f.userData.pop=1;f.visible=on});NIGHT.target=(night-1)/7}
+let toastT=0;
+const NUN={pickle:'Pickle glares at the dreidel. It will pay.',taco:'Taco sighs and melts into a puddle.',marvin:'Not even with those puppy eyes.',edgar:'Edgar meant to do that.',jasper:'His tail is still wagging, though.',barney:'Barney blinks, unimpressed.'};
+function toast(f,c,d){const L=LET[f],pic=$('#tI');pic.src=c.id==='marvin'?L.img:`assets/av-${c.id}.png`;pic.classList.toggle('pix',c.id!=='marvin');$('#tG').textContent=L.h;
+  $('#tT').textContent=[`Nothing for ${c.name}`,`${c.name} takes the pot!`,`${c.name} takes half`,`${c.name} puts one in`][f];
+  $('#tD').textContent=f===0?NUN[c.id]:f===3?(d?`−1 gelt. The pot is now ${pot}.`:`${c.name} has no gelt left to give.`):d?`+${d} gelt. ${pot?`${pot} left in the pot.`:'The pot is empty.'}`:'The pot was already empty.';
+  $('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('on'),2900)}
+function burst(f,c){const o=ctr.clone();o.y+=.5;if(f===1){emit(c.treat,reduce?5:10,o,'pop');emit('coin',reduce?4:8,o,'pop');emit('star',reduce?1:3,o,'pop')}else if(f===2){emit('heart',reduce?4:6,o,'float');emit('coin',3,o,'pop')}else if(f===3)emit('zzz',3,o,'float');else emit('shell',1,o,'sink')}
+function land(f){const c=cur();let d=0;
+  if(f===1){d=pot;pot=0}else if(f===2){d=Math.ceil(pot/2);pot-=d}else if(f===3&&c.g>0){d=-1;pot++}
+  c.g+=d;delta(c,d);updBoard();updNights();toast(f,c,d);
+  act(c,['eyes','dig','stretch','nap'][f]);visit(c);stinger(f,c);burst(f,c);CAST.forEach(o=>{if(o!==c)act(o,'idle')});
+  say(`${LET[f].n}. ${turn===CAST.length-1?(night===8?'That was the last spin of Hanukkah!':`Night ${night} is done.`):`${CAST[turn+1].name} is up next.`}`);
+  clearTimeout(backT);pending=true;backT=setTimeout(nextTurn,3600)}
+function nextTurn(){if(finaleOn)return;pending=false;if(D.mode==='rest')D.mode='hold';act(cur(),'idle');
+  turn=(turn+1)%CAST.length;
+  if(turn===0){if(night===8){finale();return}night++;lightCandles();ante();say(`Night ${night}: a new candle, and everyone puts one gelt in the pot. ${cur().name} spins first.`)}
+  else say(`${cur().name}'s turn. Flick the dreidel or tap Spin.`);
+  updBoard();ready=true;$('#spin').disabled=false;$('#spin').textContent=`Spin for ${cur().name}`;
+  setTimeout(()=>{if(ready&&D.mode!=='spin'&&D.mode!=='fall')choirStart()},700)}
+const names=a=>a.length<3?a.map(c=>c.name).join(' and '):a.slice(0,-1).map(c=>c.name).join(', ')+' and '+a[a.length-1].name;
+function finale(){finaleOn=true;ready=false;$('#spin').disabled=true;document.body.classList.add('party');D.mode='hold';
+  const mx=Math.max(...CAST.map(c=>c.g)),W=CAST.filter(c=>c.g===mx);
+  CAST.forEach(c=>{c.goal=null;act(c,c===W[0]?'zoom':W.includes(c)?'dig':'eyes')});W[0].run=0;updBoard();
+  choirStop();fanfare();if(ac)voice(W[0],ac.currentTime+1.4);let n=0;const fire=()=>{if(!finaleOn||n++>14)return;firework();if(Math.random()<.5)setTimeout(firework,250);setTimeout(fire,500+Math.random()*400)};fire();
+  emit(W[0].treat,10,new THREE.Vector3(0,3,0),'pop');emit('coin',10,new THREE.Vector3(0,3,0),'pop');emit('heart',6,new THREE.Vector3(0,2,0),'float');
+  $('#finImg').src=`assets/winner-${W[0].id}.png`;$('#finImg').alt=`${W[0].name} wearing a crown`;
+  $('#finH').textContent=W.length>1?`${names(W)} tie!`:`${W[0].name} wins Hanukkah!`;
+  $('#finP').textContent=W.length>1?`They share the crown with ${mx} gelt each. All eight candles are lit over the Pacific.`:`All eight candles are lit, and ${W[0].name} ${W[0].kind} is taking a victory lap of Carmel Beach with ${mx} gelt.`;
+  $('#standings').innerHTML=[...CAST].sort((a,b)=>b.g-a.g).map(c=>`<li><img src="assets/av-${c.id}.png" alt=""><span>${c.handle?esc(c.handle):c.name}</span><b>${c.g}</b></li>`).join('');
+  say(W.length>1?`${names(W)} tie!`:`${W[0].name} wins!`);
+  setTimeout(()=>{if(finaleOn){$('#fin').classList.add('on');$('#again').focus({preventScroll:true})}},5200)}
+function newGame(ids){finaleOn=false;pending=false;clearTimeout(backT);document.body.classList.remove('party');$('#fin').classList.remove('on');
+  ROSTER.forEach(c=>c.spr.visible=false);CAST=ids.map(id=>ROSTER.find(c=>c.id===id));
+  CAST.forEach((c,k)=>{const sl=SLOTS[USE[CAST.length][k]];c.slot=sl[0];c.sz=sl[1];c.x=c.slot*2.4;c.z=c.sz;c.fy=0;c.spr.visible=true;c.spr.scale.set(2,2,1);c.g=10;c.goal=null;act(c,'idle')});
+  $('#board').innerHTML=boardHTML();pot=0;night=1;turn=0;lightCandles();ante();updBoard();ready=true;$('#spin').disabled=false;$('#spin').textContent=`Spin for ${cur().name}`;
+  say(`Night 1. Everyone puts one gelt in the pot. ${cur().name} spins first: flick the dreidel or tap Spin.`)}
+function restart(ids){newGame(ids);setTimeout(()=>{if(ready)choirStart()},900)}
+$('#skinBtn').textContent=SKINS[skin].n;$('#skinBtn').onclick=e=>{setSkin((skin+1)%3);e.currentTarget.textContent=SKINS[skin].n};
+$('#again').onclick=()=>{audio();if(ONLINE&&ONLINE.active())location.href='/?new';else openSelect()};
+function doSpin(str,dir){if(ONLINE&&ONLINE.active())return ONLINE.spin(str,dir);if(!ready)return;audio();ready=false;$('#spin').disabled=true;$('#toast').classList.remove('on');clearTimeout(backT);say(`${cur().name} spins…`);
+  CAST.forEach(c=>act(c,'watch'));const go=()=>{onLand=land;startSpin(str,dir)};if(D.mode==='rest'){D.mode='hold';setTimeout(go,500)}else go()}
+// friend select: one tap on a tile picks or unpicks it (arrow keys move the cursor, Enter picks); Start once 2 to 4 are picked
+const PCOL=['#fa775c','#379798','#ffcd7c','#b8df43'];
+let picks=[],hiSel=0,selAnim=0;
+try{const p=JSON.parse(localStorage.getItem('dreidel-friends')||'[]');if(Array.isArray(p))picks=p.filter(id=>ROSTER.some(c=>c.id===id)).slice(0,4)}catch(e){}
+$('#grid').innerHTML=ROSTER.map((c,i)=>`<button class="tile" id="tl-${c.id}" data-i="${i}" aria-pressed="false"><span class="face"><span class="pt" style="background-image:url(assets/select/${c.id}.png)"></span><img class="bd" alt=""><span class="bu"></span><span class="cur"><i></i><i></i><i></i><i></i></span></span><span class="nm">${c.name}</span></button>`).join('');
+const PF={};ROSTER.forEach(c=>PF[c.id]={k:-1,t:0});
+function drawSel(){const n=picks.length;
+  ROSTER.forEach((c,i)=>{const e=$('#tl-'+c.id),k=picks.indexOf(c.id);e.classList.toggle('picked',k>-1);e.classList.toggle('hi',i===hiSel);e.setAttribute('aria-pressed',k>-1);
+    e.setAttribute('aria-label',`${c.name} ${c.kind}${k>-1?`, player ${k+1}`:''}`);
+    if(k>-1){e.style.setProperty('--pc',PCOL[k]);e.querySelector('.bd').src=`assets/select/p${k+1}.png`}});
+    $('#startBtn').disabled=n<2;
+  $('#selMsg').textContent=n===0?'Tap 2 to 4 friends to pick them.':n===1?`${ROSTER.find(c=>c.id===picks[0]).name} needs at least one friend to play with.`:
+    `${picks.map((id,k)=>`P${k+1} ${ROSTER.find(c=>c.id===id).name}`).join(' · ')}${n<4?'':' · Full!'}`}
+function pickToggle(){const c=ROSTER[hiSel],k=picks.indexOf(c.id),e=$('#tl-'+c.id);audio();
+  if(k>-1){picks.splice(k,1);PF[c.id].k=-1}
+  else{if(picks.length>=4)return;picks.push(c.id);PF[c.id]={k:2,t:0};
+    e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');const b=e.querySelector('.bu');b.classList.remove('go');void b.offsetWidth;b.classList.add('go');
+    if(ac){const t=ac.currentTime;[0,4,7,12].forEach((s,i)=>mbox(t+i*.06,hz(659.25,s),.12));voice(c,t+.25,1)}}
+  try{localStorage.setItem('dreidel-friends',JSON.stringify(picks))}catch(e){}drawSel()}
+$('#grid').addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;hiSel=+t.dataset.i;pickToggle()});
+$('#grid').addEventListener('keydown',e=>{const cols=getComputedStyle($('#grid')).getPropertyValue('--cols')|0||3,mv={ArrowRight:1,ArrowLeft:-1,ArrowDown:cols,ArrowUp:-cols}[e.key];
+  if(mv){e.preventDefault();hiSel=(hiSel+mv+6)%6;drawSel();$('#tl-'+ROSTER[hiSel].id).focus()}});
+$('#startBtn').onclick=()=>{if(picks.length<2)return;audio();$('#sel').hidden=true;cancelAnimationFrame(selAnim);restart(picks.slice())};
+// portrait frames: 0-1 idle blink, 2-5 the pick reaction (once, then hold)
+let selLast=0;
+function selTick(now){const dt=Math.min(.1,(now-selLast)/1000);selLast=now;
+  ROSTER.forEach((c,i)=>{const p=PF[c.id],picked=picks.includes(c.id);let f;
+    if(picked){if(p.k<2)p.k=5;else if(p.k<5){p.t+=dt;if(p.t>.1){p.t=0;p.k++}}f=p.k}
+    else f=((now/1000+i*.7)%3.4)<.15?1:0;
+    $('#tl-'+c.id+' .pt').style.backgroundPosition=`${f*20}% 0`});
+  selAnim=requestAnimationFrame(selTick)}
+function openSelect(){$('#fin').classList.remove('on');$('#toast').classList.remove('on');$('#sel').hidden=false;ROSTER.forEach(c=>PF[c.id]={k:picks.includes(c.id)?5:-1,t:0});
+  hiSel=0;drawSel();cancelAnimationFrame(selAnim);selLast=performance.now();selAnim=requestAnimationFrame(selTick);setTimeout(()=>$('#tl-'+ROSTER[0].id).focus({preventScroll:true}),50)}
+
+const hint=()=>{if(ready)say('Flick sideways, a bit faster, to spin it.')};
+// ---- Online play: one table per link, like /g/taco-moon-42 ----
+// Injected inside the game's IIFE, so it can see CAST, D, act(), toast() and friends.
+const ON={slug:null,me:null,token:null,state:null,lastSeq:0,busy:false,spinning:false,myEntry:null,ws:null,shown:null,castKey:'',
+  pick:null,seats:4,boot:null};
+ONLINE=ON;
+const API='/api/games',PATH=location.pathname.match(/^\/g\/([a-z]+-[a-z]+-\d{2,3})\/?$/);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const seatKey=s=>'dreidel-seat-'+s;
+function rememberGame(slug){let a=[];try{a=JSON.parse(ls.get('dreidel-games')||'[]')}catch(e){}a=[{slug,t:Date.now()},...a.filter(g=>g.slug!==slug)].slice(0,6);ls.set('dreidel-games',JSON.stringify(a))}
+function myGames(){try{return JSON.parse(ls.get('dreidel-games')||'[]').filter(g=>g&&/^[a-z]+-[a-z]+-\d{2,3}$/.test(g.slug))}catch(e){return[]}}
+async function api(path,body){const h={'content-type':'application/json'};if(ON.token)h.authorization='Bearer '+ON.token;
+  let r;try{r=await fetch(API+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined})}catch(e){throw new Error('Network trouble. Check your connection and try again.')}
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.error||'Something went wrong, try again.');return j}
+const fmtTime=ms=>ms?new Date(ms).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'}):'';
+const gidx=(s,i)=>s.seq-s.log.length+i;
+const who=id=>{const p=ON.state&&ON.state.players.find(x=>x.id===id);return p?p.handle:'Someone'};
+
+// panel
+const OS=$("#onS"),OC=$("#onC");
+function panel(html){OC.innerHTML=html;OS.classList.add('on');const f=OC.querySelector('input,button');if(f)setTimeout(()=>f.focus({preventScroll:true}),30)}
+function closePanel(){OS.classList.remove('on')}
+function friendPicker(taken){return `<div class="fp" role="group" aria-label="Pick your friend">${ROSTER.map(c=>{const t=taken.includes(c.id);
+  return `<button type="button" class="fpb" data-id="${c.id}" aria-pressed="${ON.pick===c.id}" ${t?'disabled':''}><span class="fpi" style="background-image:url(assets/select/${c.id}.png)"></span><span>${c.name}</span>${t?'<em>taken</em>':''}</button>`}).join('')}</div>`}
+function wirePicker(taken){if(ON.pick&&taken.includes(ON.pick))ON.pick=null;
+  OC.querySelectorAll('.fpb').forEach(b=>b.onclick=()=>{audio();ON.pick=b.dataset.id;OC.querySelectorAll('.fpb').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    const c=ROSTER.find(r=>r.id===ON.pick);if(ac){const t=ac.currentTime;[0,4,7,12].forEach((s,i)=>mbox(t+i*.06,hz(659.25,s),.12));voice(c,t+.25,1)}})}
+const err=t=>{const e=OC.querySelector('.err');if(e)e.textContent=t};
+
+function showHome(){ready=false;$('#spin').disabled=true;say('Pick how you want to play.');
+  const games=myGames();
+  panel(`<h2>Marvin's Dreidel</h2><p>Spin for gelt with Marvin and friends on Carmel Beach.</p>
+  <button class="go" id="hOn">Play online with friends</button>
+  <button class="go alt" id="hLocal">Pass the phone</button>
+  ${games.length?`<p class="sub">Your tables</p><ul class="mine">${games.map(g=>`<li><a href="/g/${g.slug}">${g.slug}</a></li>`).join('')}</ul>`:''}
+  <p class="fine">Online tables live at their own link. Share it, everyone picks a friend, and you each spin whenever you like. A turn is skipped if it sits for 12 hours.</p>`);
+  $('#hOn').onclick=()=>{audio();showCreate()};$('#hLocal').onclick=()=>{audio();closePanel();openSelect()}}
+
+function showCreate(){panel(`<h2>New table</h2>
+  <label class="fl">Your handle<input id="cH" maxlength="20" autocomplete="nickname" value="${esc(ls.get('dreidel-handle')||'')}" placeholder="What should friends call you?"></label>
+  <p class="sub">Seats</p><div class="chips" role="group" aria-label="Seats">${[2,3,4,5].map(n=>`<button type="button" class="chip" data-n="${n}" aria-pressed="${ON.seats===n}">${n}</button>`).join('')}</div>
+  <p class="sub">Your friend</p>${friendPicker([])}
+  <p class="err" role="alert"></p>
+  <button class="go" id="cGo">Make the table</button><button class="go alt" id="cBack">Back</button>`);
+  wirePicker([]);
+  OC.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ON.seats=+b.dataset.n;OC.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  $('#cBack').onclick=showHome;
+  $('#cGo').onclick=async()=>{const handle=$('#cH').value.trim();if(!handle)return err('Pick a handle first.');if(!ON.pick)return err('Pick your friend.');
+    $('#cGo').disabled=true;try{const j=await api('',{handle,character:ON.pick,seats:ON.seats});ls.set('dreidel-handle',handle);
+      ls.set(seatKey(j.slug),j.token);rememberGame(j.slug);history.pushState(null,'','/g/'+j.slug);enter(j.slug,j.token,j.playerId,j.state)}
+    catch(e){err(e.message);$('#cGo').disabled=false}}}
+
+function lobbyHTML(s){const seated=s.players.map(p=>`<li><img src="assets/av-${p.character}.png" alt=""><span>${esc(p.handle)}</span><small>${ROSTER.find(c=>c.id===p.character).name}${p.id===ON.me?' · you':''}</small></li>`).join('');
+  const open=s.seats-s.players.length;return `<ul class="seats">${seated}${`<li class="empty"><span>Open seat</span></li>`.repeat(open)}</ul>`}
+function showLobby(s){const seated=!!ON.me;const link=location.origin+'/g/'+s.slug;
+  if(ON.shown!=='lobby'||!OS.classList.contains('on')||seated!==ON.lobbySeated){ON.lobbySeated=seated;
+    const taken=s.players.map(p=>p.character);
+    panel(`<h2>${seated?'Your table':'Join the table'}</h2><p class="slug">${esc(s.slug)}</p><div id="onSeats">${lobbyHTML(s)}</div>
+    ${seated?`<p class="sub">Send this link to your friends</p><div class="share"><input readonly value="${esc(link)}" aria-label="Game link"><button type="button" class="tb" id="lCopy">${navigator.share?'Share':'Copy'}</button></div>
+      <p class="fine" id="lNote"></p><p class="err" role="alert"></p><button class="go" id="lStart">Start now</button>`
+    :`<label class="fl">Your handle<input id="jH" maxlength="20" autocomplete="nickname" value="${esc(ls.get('dreidel-handle')||'')}"></label>
+      <p class="sub">Your friend</p>${friendPicker(taken)}<p class="err" role="alert"></p><button class="go" id="jGo">Take a seat</button>`}
+    <p class="fine">Everyone starts with 10 gelt. Eight nights, one spin each per night. A turn is skipped if it sits for 12 hours.</p>`);
+    if(seated){$('#lCopy').onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Marvin's Dreidel",text:'Come spin the dreidel with me',url:link});else{await navigator.clipboard.writeText(link);$('#lCopy').textContent='Copied!'}}catch(e){}};
+      $('#lStart').onclick=async()=>{$('#lStart').disabled=true;try{const j=await api('/'+ON.slug+'/start',{});ingest(j.state)}catch(e){err(e.message);$('#lStart').disabled=false}}}
+    else{wirePicker(taken);$('#jGo').onclick=async()=>{const handle=$('#jH').value.trim();if(!handle)return err('Pick a handle first.');if(!ON.pick)return err('Pick your friend.');
+      $('#jGo').disabled=true;try{const j=await api('/'+ON.slug+'/join',{handle,character:ON.pick});ls.set('dreidel-handle',handle);ls.set(seatKey(ON.slug),j.token);rememberGame(ON.slug);
+        ON.token=j.token;ON.me=j.playerId;ON.shown=null;ingest(j.state);render()}catch(e){err(e.message);$('#jGo').disabled=false}}}}
+  else{$('#onSeats').innerHTML=lobbyHTML(s);if(!seated){const taken=s.players.map(p=>p.character);OC.querySelectorAll('.fpb').forEach(b=>{const t=taken.includes(b.dataset.id);b.disabled=t;if(t&&ON.pick===b.dataset.id){ON.pick=null;b.setAttribute('aria-pressed',false)}})}}
+  if(seated){const n=s.players.length,open=s.seats-n;$('#lStart').hidden=n<2;
+    $('#lNote').textContent=n<2?'Waiting for at least one friend to sit down.':`It starts by itself when ${open===1?'the last seat fills':`all ${s.seats} seats fill`}, or tap Start now to play with ${n}.`}}
+
+// the beach shows whoever is seated, in seat order
+function setCast(ps){const key=ps.map(p=>p.character).join();
+  if(key!==ON.castKey){ON.castKey=key;ROSTER.forEach(c=>c.spr.visible=false);CAST=ps.map(p=>ROSTER.find(c=>c.id===p.character));
+    CAST.forEach((c,k)=>{const sl=SLOTS[USE[CAST.length][k]];c.slot=sl[0];c.sz=sl[1];c.x=c.slot*2.4;c.z=c.sz;c.fy=0;c.spr.visible=true;c.spr.scale.set(2,2,1);c.goal=null;act(c,'idle')});}
+  CAST.forEach((c,k)=>{c.pid=ps[k].id;c.handle=ps[k].handle;c.g=ps[k].gelt});
+  if(!$('#board').children.length||$('#board').dataset.key!==key+ps.map(p=>p.handle).join()){$('#board').innerHTML=boardHTML();$('#board').dataset.key=key+ps.map(p=>p.handle).join()}}
+
+function hardSync(s){setCast(s.players);pot=s.pot;night=s.night;const ti=s.players.findIndex(p=>p.id===s.turnPlayerId);if(ti>=0)turn=ti;
+  lightCandles();updBoard();updNights();
+  if(s.status==='finished'){document.title="Marvin's Dreidel";if(!finaleOn)finale();return}
+  const c=cur(),mine=c&&c.pid===ON.me;ready=!!mine;$('#spin').disabled=!ready;
+  $('#spin').textContent=mine?`Spin for ${c.name}`:`${c.handle}'s turn`;
+  const by=fmtTime(s.turnDeadline);
+  say(mine?`Your turn, ${c.handle}! Flick the dreidel or tap Spin. If you don't spin by ${by}, you're skipped.`:
+    ON.me?`Night ${night}. Waiting for ${c.handle} to spin ${c.name}, until ${by} at the latest.`:`You're watching. Night ${night}, ${c.handle} spins next.`);
+  document.title=(mine?'● Your turn · ':'')+"Marvin's Dreidel"}
+
+function render(){const s=ON.state;if(!s)return;
+  if(s.status==='lobby'){showLobby(s);setCast(s.players);updBoard();ready=false;$('#spin').disabled=true;$('#spin').textContent='Waiting for friends';
+    say(ON.me?'Waiting for friends to sit down.':'Pick a friend to join this table.')}
+  else{if(ON.shown==='lobby'||ON.shown===null)closePanel();hardSync(s)}
+  ON.shown=s.status}
+
+function ingest(s){if(!s)return;if(ON.state&&s.seq<ON.state.seq)return;ON.state=s;pump()}
+// new log entries: animate a single fresh spin by someone else, otherwise jump to the latest state
+function pump(){if(ON.busy||ON.spinning||!ON.state)return;const s=ON.state,first=s.seq-s.log.length;
+  const fresh=s.log.slice(Math.max(0,ON.lastSeq-first));ON.lastSeq=s.seq;
+  const spins=fresh.filter(e=>e.kind==='spin'),skips=fresh.filter(e=>e.kind==='skip');
+  if(spins.length===1&&ON.shown==='playing'&&!document.hidden&&!finaleOn){const e=spins[0],c=CAST.find(x=>x.pid===e.playerId);
+    if(c){ON.busy=true;turn=CAST.indexOf(c);updBoard();ready=false;$('#spin').disabled=true;$('#toast').classList.remove('on');say(`${c.handle} spins ${c.name}…`);
+      CAST.forEach(o=>act(o,'watch'));D.want=e.face;const go=()=>{onLand=()=>landOnline(e);startSpin(e.str,e.dir)};
+      if(D.mode==='rest'){D.mode='hold';setTimeout(go,500)}else go();return}}
+  render();
+  if(skips.length&&s.status==='playing')say(`${[...new Set(skips.map(e=>who(e.playerId)))].join(' and ')} ${skips.length>1?'were':'was'} skipped after 12 hours. `+$('#msg').textContent)}
+
+function landOnline(e){const c=CAST.find(x=>x.pid===e.playerId)||cur();turn=CAST.indexOf(c);
+  c.g+=e.delta;pot=e.pot;delta(c,e.delta);updBoard();updNights();toast(e.face,c,e.delta);
+  act(c,['eyes','dig','stretch','nap'][e.face]);visit(c);stinger(e.face,c);burst(e.face,c);CAST.forEach(o=>{if(o!==c)act(o,'idle')});
+  say(`${LET[e.face].n} for ${c.handle}.`);
+  clearTimeout(backT);backT=setTimeout(()=>{if(D.mode==='rest')D.mode='hold';act(c,'idle');ON.spinning=false;ON.busy=false;pump();
+    setTimeout(()=>{if(D.mode!=='spin'&&D.mode!=='fall'&&!finaleOn)choirStart()},700)},3600)}
+
+// my own spin: animate straight away, the server's roll decides which face it lands on
+async function spinOnline(str,dir){if(!ready||!ON.state||ON.state.status!=='playing')return;audio();ready=false;$('#spin').disabled=true;ON.spinning=true;ON.myEntry=null;
+  $('#toast').classList.remove('on');clearTimeout(backT);say(`${cur().name} spins…`);CAST.forEach(c=>act(c,'watch'));D.want=null;D.await=true;
+  const go=()=>{onLand=()=>{if(ON.myEntry)landOnline(ON.myEntry);else{ON.spinning=false;pump()}};startSpin(str,dir)};
+  if(D.mode==='rest'){D.mode='hold';setTimeout(go,500)}else go();
+  try{const j=await api('/'+ON.slug+'/spin',{str,dir}),s=j.state;let i=s.log.length-1;while(i>=0&&!(s.log[i].kind==='spin'&&s.log[i].playerId===ON.me))i--;
+    ON.myEntry=s.log[i];ON.lastSeq=Math.max(ON.lastSeq,gidx(s,i)+1);if(!ON.state||s.seq>=ON.state.seq)ON.state=s;D.want=j.face}
+  catch(e){ON.myEntry=null;say(e.message);api('/'+ON.slug).then(j=>{ON.state=j.state}).catch(()=>{})}
+  finally{D.await=false}}
+
+function connect(){if(ON.ws||!ON.slug)return;let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+API+'/'+ON.slug+'/ws')}catch(e){return}
+  ON.ws=ws;ws.onmessage=e=>{if(e.data==='pong')return;try{const m=JSON.parse(e.data);if(m.type==='state')ingest(m.state)}catch(x){}};
+  ws.onclose=()=>{if(ON.ws===ws)ON.ws=null;setTimeout(()=>{if(!document.hidden)connect()},3000+Math.random()*3000)}}
+setInterval(()=>{if(ON.ws&&ON.ws.readyState===1)ON.ws.send('ping')},45000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!ON.slug)return;connect();api('/'+ON.slug).then(j=>ingest(j.state)).catch(()=>{})});
+
+function enter(slug,token,me,state){ON.slug=slug;ON.token=token;ON.me=me;ON.state=state;ON.lastSeq=state.seq;ON.shown=null;ON.castKey='';finaleOn=false;
+  document.body.classList.remove('party');$('#fin').classList.remove('on');render();connect()}
+window.addEventListener('popstate',()=>location.reload());
+
+ON.boot=()=>{if(!PATH){if(/[?&]new\b/.test(location.search))showCreate();else showHome();return}
+  const slug=PATH[1];ON.slug=slug;ON.token=ls.get(seatKey(slug));say('Finding your table…');ready=false;$('#spin').disabled=true;
+  api('/'+slug).then(j=>{if(!j.playerId&&ON.token)ON.token=null;if(j.playerId)rememberGame(slug);enter(slug,ON.token,j.playerId,j.state)})
+    .catch(e=>panel(`<h2>No table here</h2><p>${esc(e.message)}</p><button class="go" id="nNew">Make a new table</button>`)||($('#nNew').onclick=()=>{location.href='/?new'}))};
+ON.spin=spinOnline;
+ON.active=()=>!!ON.slug;
+
+
+// flick input
+let fl=null;
+cv.addEventListener('pointerdown',e=>{fl={pts:[[e.clientX,performance.now()]]};cv.setPointerCapture&&cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!fl)return;fl.pts.push([e.clientX,performance.now()]);if(fl.pts.length>12)fl.pts.shift()});
+cv.addEventListener('pointerup',e=>{if(!fl)return;const now=performance.now(),pts=fl.pts.filter(p=>now-p[1]<120);fl=null;
+  if(pts.length<2)return hint();
+  const dx=e.clientX-pts[0][0],v=Math.abs(dx)/Math.max(16,now-pts[0][1]);
+  if(v<.25)return hint();
+  doSpin(Math.min(1,Math.max(.3,v/2.5)),dx<0?1:-1)});
+cv.addEventListener('pointercancel',()=>{fl=null});
+$('#spin').onclick=()=>doSpin(.55+Math.random()*.4,Math.random()<.5?-1:1);
+ready=false;$('#spin').disabled=true;ONLINE.boot();
+$('#rulesBtn').onclick=()=>$('#rulesS').classList.add('on');
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(s.id==='fin'||s.id==='onS')return;if(e.target===s||e.target.hasAttribute('data-close'))s.classList.remove('on')}));
+addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.sheet.on:not(#fin):not(#onS)').forEach(s=>s.classList.remove('on'));
+  if((e.key===' '||e.key==='Enter')&&document.activeElement===document.body){e.preventDefault();$('#spin').click()}});
+
+})();
+</script>
+</body>
+</html>
