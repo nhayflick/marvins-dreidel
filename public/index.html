@@ -32,8 +32,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 h1{margin:0;display:flex;align-items:center;gap:10px;font:700 28px/1.05 "Pixelify Sans",Rubik,sans-serif;color:var(--sand);text-shadow:2px 2px 0 var(--coral),4px 4px 0 rgba(20,16,42,.55)}
 
 .tools{margin-left:auto;display:flex;gap:6px}
-.tb{min-height:44px;padding:0 12px;border-radius:8px;background:var(--panel);border:2px solid var(--line);font:500 15px "Pixelify Sans",Rubik,sans-serif;backdrop-filter:blur(6px)}
-.nights{display:flex;align-items:center;gap:10px;background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:6px 12px;font:500 15px "Pixelify Sans",Rubik,sans-serif;backdrop-filter:blur(6px)}
+.tb{min-height:44px;padding:0 12px;border-radius:8px;background:var(--panel);border:2px solid var(--line);font:500 15px Rubik,sans-serif;backdrop-filter:blur(6px)}
+.nights{display:flex;align-items:center;gap:10px;background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:6px 12px;font:500 15px Rubik,sans-serif;backdrop-filter:blur(6px)}
 .pips{display:flex;gap:2px}.pips i{width:16px;height:28px;background:url(assets/icons.png) -40px -65px/128px 128px;image-rendering:pixelated}
 .pips i.on{background-position:-72px -65px;filter:drop-shadow(0 -2px 4px #ffb347)}
 .bg{position:absolute;inset:0;background:url(assets/bg-land-sunset.png) center bottom/cover no-repeat;image-rendering:pixelated}
@@ -50,7 +50,7 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
 .dock{transition:opacity .4s,transform .4s}body.party .dock{opacity:0;transform:translateY(40px)}
 .dock{position:absolute;bottom:0;left:0;right:0;padding:0 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
 #msg{margin:0;text-align:center;background:var(--panel);border:2px solid var(--line);padding:8px 14px;border-radius:10px;max-width:34em;backdrop-filter:blur(6px)}
-.spin{pointer-events:auto;min-height:58px;width:min(320px,100%);border:0;border-radius:12px;background:var(--coral);color:var(--plum);font:700 23px "Pixelify Sans",Rubik,sans-serif;box-shadow:0 6px 0 #bb3d3e,0 14px 24px rgba(20,16,42,.45);transition:transform .08s,box-shadow .08s,opacity .2s}
+.spin{pointer-events:auto;min-height:58px;width:min(320px,100%);border:0;border-radius:12px;background:var(--coral);color:var(--plum);font:700 23px Rubik,sans-serif;box-shadow:0 6px 0 #bb3d3e,0 14px 24px rgba(20,16,42,.45);transition:transform .08s,box-shadow .08s,opacity .2s}
 .spin:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #bb3d3e,0 6px 14px rgba(20,16,42,.4)}
 .spin:disabled{opacity:.45;cursor:default}
 .toast{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,0) scale(.85);opacity:0;transition:opacity .25s,transform .25s;display:flex;gap:14px;align-items:center;background:rgba(20,16,42,.93);border:2px solid var(--coral);padding:12px 20px 12px 12px;border-radius:12px;pointer-events:none;width:max-content;max-width:calc(100% - 32px);box-shadow:4px 4px 0 rgba(250,119,92,.45),0 18px 40px rgba(20,10,40,.5)}
@@ -73,14 +73,14 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
 .card h2{margin:0 0 6px;font:700 30px/1.08 "Pixelify Sans",Rubik,sans-serif;color:var(--sand);text-shadow:2px 2px 0 var(--coral)}
 .card p{margin:6px 0 14px;color:var(--muted)}
 .fin img{width:72px;height:72px;border-radius:12px;object-fit:cover;border:3px solid var(--gold);display:block;box-shadow:4px 4px 0 var(--coral)}
-.go{margin-top:16px;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--coral);color:var(--plum);font:700 19px "Pixelify Sans",Rubik,sans-serif;box-shadow:0 5px 0 #bb3d3e}
+.go{margin-top:16px;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--coral);color:var(--plum);font:700 19px Rubik,sans-serif;box-shadow:0 5px 0 #bb3d3e}
 .rules{display:grid;gap:12px;margin:10px 0}
 .rules div{display:flex;gap:12px;align-items:center}
 .rules b{display:block;font-family:"Pixelify Sans",Rubik,sans-serif}
 .rules span{color:var(--muted);font-size:15px}
 /* scoreboard: one chip per friend, a crown for the leader, coral ring on whoever is spinning */
 .board{display:flex;gap:6px;flex-wrap:wrap}
-.pl{position:relative;display:flex;align-items:center;gap:7px;padding:4px 10px 4px 4px;background:var(--panel);border:2px solid var(--line);border-radius:8px;font:700 19px "Pixelify Sans",Rubik,sans-serif;backdrop-filter:blur(6px);transition:transform .2s,border-color .2s,box-shadow .2s}
+.pl{position:relative;display:flex;align-items:center;gap:7px;padding:4px 10px 4px 4px;background:var(--panel);border:2px solid var(--line);border-radius:8px;font:700 19px Rubik,sans-serif;backdrop-filter:blur(6px);transition:transform .2s,border-color .2s,box-shadow .2s}
 .pl .av{flex:none;width:36px;height:36px;background:url(assets/avatars.png) 0 0/600% 100%;image-rendering:pixelated;border-radius:4px}
 .pl .nm{font-weight:500;font-size:15px;color:var(--muted)}
 .pl.on{border-color:var(--coral);transform:translateY(-3px);box-shadow:0 4px 0 #bb3d3e}
@@ -93,7 +93,7 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
 .pot img{width:24px;height:24px;image-rendering:pixelated}
 .pic img.pix{image-rendering:pixelated;background:#2a2360}
 .st{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
-.st li{display:flex;align-items:center;gap:8px;font:500 16px "Pixelify Sans",Rubik,sans-serif}
+.st li{display:flex;align-items:center;gap:8px;font:500 16px Rubik,sans-serif}
 .st li:first-child{color:var(--gold)}
 .st img{width:28px;height:28px;image-rendering:pixelated;border-radius:4px}.st b{margin-left:auto}
 #fin img#finImg{width:96px;height:96px;image-rendering:pixelated;object-fit:contain;border:0;box-shadow:none;border-radius:0}
@@ -113,7 +113,7 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
 .tile .face{position:relative;aspect-ratio:1;border:4px solid #000;background:#000;overflow:visible;box-shadow:0 4px 0 rgba(0,0,0,.4)}
 .tile .pt{position:absolute;inset:0;background:url() 0 0/600% 100% no-repeat;image-rendering:pixelated}
 .tile.picked .face{border-color:var(--pc);background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--pc) 80%,#fff) 0,var(--pc) 45%,#14102a 100%)}
-.tile .nm{display:block;padding:3px 0;background:linear-gradient(#ffebc9,#f3ac58);border:2px solid #000;color:var(--plum);font:700 clamp(13px,2.4vw,18px)/1.2 "Pixelify Sans",Rubik,sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.tile .nm{display:block;padding:3px 0;background:linear-gradient(#ffebc9,#f3ac58);border:2px solid #000;color:var(--plum);font:700 clamp(13px,2.4vw,18px)/1.2 Rubik,sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 3px 0 rgba(0,0,0,.35)}
 .tile.picked .nm{background:linear-gradient(#fff8ec,var(--pc))}
 .tile .bd{position:absolute;left:-10px;bottom:-12px;width:42%;max-width:48px;aspect-ratio:1;image-rendering:pixelated;display:none;z-index:2}
 .tile.picked .bd{display:block;animation:badge .35s cubic-bezier(.2,1.6,.5,1)}
@@ -129,9 +129,9 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
 .tile .bu.go{animation:burst .4s steps(1) forwards}
 @keyframes burst{0%{opacity:1;background-position:0 0}25%{background-position:33.333% 0}50%{background-position:66.667% 0}75%{background-position:100% 0}100%{opacity:0}}
 .tile:focus-visible{outline:none}.tile:focus-visible .face{outline:3px solid var(--gold);outline-offset:4px}
-.selmsg{margin:0;min-height:1.5em;padding:4px 12px;border-radius:8px;background:var(--panel);font:500 16px "Pixelify Sans",Rubik,sans-serif;text-align:center}
+.selmsg{margin:0;min-height:1.5em;padding:4px 12px;border-radius:8px;background:var(--panel);font:500 16px Rubik,sans-serif;text-align:center}
 .selbar{display:flex;width:min(100%,320px)}
-.sb{flex:1;min-height:56px;border:3px solid #000;border-radius:10px;font:700 22px "Pixelify Sans",Rubik,sans-serif;color:var(--plum);text-transform:uppercase;letter-spacing:.05em;transition:transform .08s,box-shadow .08s,opacity .2s}
+.sb{flex:1;min-height:56px;border:3px solid #000;border-radius:10px;font:700 22px Rubik,sans-serif;color:var(--plum);text-transform:uppercase;letter-spacing:.05em;transition:transform .08s,box-shadow .08s,opacity .2s}
 .sb.start{background:linear-gradient(#ffcd7c,#fa775c);box-shadow:0 5px 0 #000}
 .sb:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #000}
 .sb:disabled{opacity:.4;cursor:default}
@@ -139,17 +139,17 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
 /* online tables */
 #onS{z-index:9}
 #onC .go.alt{background:var(--panel);color:var(--ink);border:2px solid var(--line);box-shadow:none;margin-top:10px}
-#onC .sub{margin:14px 0 6px;color:var(--sand);font:500 15px "Pixelify Sans",Rubik,sans-serif}
+#onC .sub{margin:14px 0 6px;color:var(--sand);font:500 15px Rubik,sans-serif}
 #onC .fine{font-size:14px;margin-top:14px}
 #onC .err{color:#ffb4a2;min-height:1.2em;margin:8px 0 0}
-#onC .slug{margin:0 0 10px;font:500 18px "Pixelify Sans",Rubik,sans-serif;color:var(--gold)}
-.fl{display:grid;gap:6px;margin-top:10px;font:500 15px "Pixelify Sans",Rubik,sans-serif;color:var(--sand)}
+#onC .slug{margin:0 0 10px;font:500 18px Rubik,sans-serif;color:var(--gold)}
+.fl{display:grid;gap:6px;margin-top:10px;font:500 15px Rubik,sans-serif;color:var(--sand)}
 .fl input,.share input{font:16px Rubik,system-ui,sans-serif;color:var(--ink);background:#14102a;border:2px solid var(--line);border-radius:8px;min-height:46px;padding:0 12px;width:100%}
 .fl input:focus,.share input:focus{outline:3px solid var(--gold);outline-offset:1px}
-.chips{display:flex;gap:8px}.chip{flex:1;min-height:46px;border-radius:8px;border:2px solid var(--line);background:#14102a;font:700 19px "Pixelify Sans",Rubik,sans-serif}
-.chip[aria-pressed=true]{background:var(--coral);color:var(--plum);border-color:var(--coral)}
+.stepper{display:flex;align-items:center;gap:12px}.stepper button{width:52px;height:52px;border-radius:10px;border:2px solid var(--line);background:#14102a;font:700 28px/1 Rubik,sans-serif;color:var(--sand)}
+.stepper button:disabled{opacity:.35;cursor:default}.stepper output{min-width:2ch;text-align:center;font:700 32px/1 Rubik,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}.stepper span{color:var(--muted);font-size:15px}
 .fp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.fpb{position:relative;display:grid;justify-items:center;gap:4px;padding:6px 4px;border-radius:10px;border:2px solid var(--line);background:#14102a;font:500 14px "Pixelify Sans",Rubik,sans-serif}
+.fpb{position:relative;display:grid;justify-items:center;gap:4px;padding:6px 4px;border-radius:10px;border:2px solid var(--line);background:#14102a;font:500 14px Rubik,sans-serif}
 .fpb .fpi{width:64px;height:64px;background:0 0/600% 100% no-repeat;image-rendering:pixelated}
 .fpb[aria-pressed=true]{border-color:var(--coral);background:radial-gradient(circle at 50% 40%,#fa775c66,#14102a 75%);box-shadow:0 3px 0 #bb3d3e}
 .fpb:disabled{opacity:.35;cursor:default}.fpb em{position:absolute;top:4px;right:6px;font-size:11px;font-style:normal;color:var(--muted)}
@@ -730,12 +730,13 @@ function showHome(){ready=false;$('#spin').disabled=true;say('Pick how you want 
 
 function showCreate(){panel(`<h2>New table</h2>
   <label class="fl">Your handle<input id="cH" maxlength="20" autocomplete="nickname" value="${esc(ls.get('dreidel-handle')||'')}" placeholder="What should friends call you?"></label>
-  <p class="sub">Seats</p><div class="chips" role="group" aria-label="Seats">${[2,3,4,5].map(n=>`<button type="button" class="chip" data-n="${n}" aria-pressed="${ON.seats===n}">${n}</button>`).join('')}</div>
+  <p class="sub" id="seatL">Players at the table</p><div class="stepper" role="group" aria-labelledby="seatL"><button type="button" id="sMinus" aria-label="One fewer seat">−</button><output id="sN" aria-live="polite">${ON.seats}</output><button type="button" id="sPlus" aria-label="One more seat">+</button><span>2 to 5, including you</span></div>
   <p class="sub">Your friend</p>${friendPicker([])}
   <p class="err" role="alert"></p>
   <button class="go" id="cGo">Make the table</button><button class="go alt" id="cBack">Back</button>`);
   wirePicker([]);
-  OC.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ON.seats=+b.dataset.n;OC.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  const seatUI=()=>{$('#sN').textContent=ON.seats;$('#sMinus').disabled=ON.seats<=2;$('#sPlus').disabled=ON.seats>=5};seatUI();
+  $('#sMinus').onclick=()=>{ON.seats=Math.max(2,ON.seats-1);seatUI()};$('#sPlus').onclick=()=>{ON.seats=Math.min(5,ON.seats+1);seatUI()};
   $('#cBack').onclick=showHome;
   $('#cGo').onclick=async()=>{const handle=$('#cH').value.trim();if(!handle)return err('Pick a handle first.');if(!ON.pick)return err('Pick your friend.');
     $('#cGo').disabled=true;try{const j=await api('',{handle,character:ON.pick,seats:ON.seats});ls.set('dreidel-handle',handle);
