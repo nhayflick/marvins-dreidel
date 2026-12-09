@@ -11,6 +11,13 @@ Hosted on the Cloudflare Workers free tier at https://play.marvinsdreidel.worker
 
 Everyone starts with 10 gelt. Each night a candle is lit, everyone with gelt puts one in the pot, and each player takes one spin in seat order. Nun: nothing. Gimel: take the pot. Hei: take half, rounded up. Shin: put one in. After the eighth night the most gelt wins (ties share).
 
+Online extras:
+
+- Who spins first moves one seat each night.
+- Two bonus nights, picked at random from nights 2 to 8: Double gelt (ante 2, Shin pays 2) or Wild Gimel (Hei takes the whole pot).
+- Each friend has one power per game. The player arms it before a spin (`power: true` on `/spin`); it fires only if its condition is met, otherwise it stays saved.
+  Marvin, Puppy eyes: a Nun spins again. Edgar, Meant to do that: a Shin pays nothing. Jasper, Fetch!: takes 2 from the pot before the roll. Barney, Wise old owl: a Nun or Shin doesn't count, spin again. Pickle, It will pay: takes 1 from the leader after the spin. Taco, Second helping: a Hei takes the whole pot.
+
 Online, a full table starts by itself; any seated player can start early once two are seated. The server rolls every spin, and the client animates the dreidel to land on that letter, so everyone watching sees the same result.
 
 ## How it works

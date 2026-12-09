@@ -152,7 +152,7 @@ export class Game extends DurableObject<Env> {
           if (req.method !== "POST") break;
           const b = await body(req);
           const face = randomFace(); // the server rolls; clients only animate the result
-          applySpin(g, this.me(g, req).id, face, now, { str: b.str, dir: b.dir });
+          applySpin(g, this.me(g, req).id, face, now, { str: b.str, dir: b.dir, power: b.power });
           await this.save(g);
           return json({ face, state: publicView(g, now) });
         }

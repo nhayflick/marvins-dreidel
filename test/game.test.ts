@@ -7,6 +7,7 @@ function table(n: number, seats = n) {
   const g = newGame({ slug: "taco-moon-42", now: 0, seats, host });
   const chars = ["edgar", "jasper", "barney", "pickle"];
   for (let i = 1; i < n; i++) join(g, { id: "p" + i, token: "t" + i, handle: "P" + i, character: chars[i - 1], now: 0 });
+  g.bonus = {}; // tests opt in to bonus nights explicitly
   return g;
 }
 
@@ -30,6 +31,7 @@ describe("lobby", () => {
   it("can start early with 2 of 4 seats and closes the rest", () => {
     const g = table(2, 4);
     start(g, "a", 5);
+    g.bonus = {};
     expect(g.status).toBe("playing");
     expect(g.seats).toBe(2);
     expect(publicView(g, 5).players[0]).not.toHaveProperty("token");
@@ -45,9 +47,10 @@ describe("spinning", () => {
     applySpin(g, "p1", 3, 2); // shin: put one in -> night 2, ante
     expect(g.night).toBe(2);
     expect(g.pot).toBe(1 + 1 + 2);
-    applySpin(g, "a", 1, 3); // gimel takes all 4
+    expect(g.players[g.turn].id).toBe("p1"); // night 2: p1 spins first
+    applySpin(g, "p1", 1, 3); // gimel takes all 4
     expect(g.pot).toBe(0);
-    applySpin(g, "p1", 0, 4); // nun
+    applySpin(g, "a", 0, 4); // nun
     expect(g.night).toBe(3);
   });
   it("ends after night 8 with the most gelt winning", () => {
@@ -108,5 +111,104 @@ describe("leaving and ending", () => {
     end(g, "a", 1);
     expect(g.status).toBe("ended");
     expect(publicView(g, 1).turnDeadline).toBeNull();
+  });
+});
+
+describe("rotation and bonus nights", () => {
+  const spinner = (g: ReturnType<typeof table>) => g.players[g.turn].id;
+  it("rotates who spins first each night", () => {
+    const g = table(3);
+    const firsts: string[] = [];
+    for (let night = 1; night <= 4; night++) {
+      firsts.push(spinner(g));
+      for (let k = 0; k < 3; k++) applySpin(g, spinner(g), 0, night * 10 + k);
+    }
+    expect(firsts).toEqual(["a", "p1", "p2", "a"]);
+  });
+  it("picks two bonus nights after night 1 at the start", () => {
+    const g = newGame({ slug: "x", now: 0, seats: 2, host });
+    join(g, { id: "b", token: "tb", handle: "B", character: "taco", now: 0 });
+    const keys = Object.keys(g.bonus!);
+    expect(keys.length).toBe(2);
+    expect(keys.every((k) => +k >= 2 && +k <= 8)).toBe(true);
+  });
+  it("double night: ante 2 and Shin pays 2", () => {
+    const g = table(2);
+    g.bonus = { "2": "double" };
+    applySpin(g, "a", 0, 1);
+    applySpin(g, "p1", 0, 2); // night 2 starts, everyone antes 2
+    expect(g.pot).toBe(2 + 4);
+    expect(g.players.map((p) => p.gelt)).toEqual([7, 7]);
+    applySpin(g, spinner(g), 3, 3);
+    expect(g.pot).toBe(8);
+  });
+  it("wild night: Hei takes the whole pot", () => {
+    const g = table(2);
+    g.bonus = { "2": "wild" };
+    applySpin(g, "a", 0, 1);
+    applySpin(g, "p1", 0, 2);
+    const who = spinner(g);
+    applySpin(g, who, 2, 3);
+    expect(g.pot).toBe(0);
+    expect(g.players.find((p) => p.id === who)!.gelt).toBe(8 + 4);
+  });
+});
+
+describe("friend powers", () => {
+  // table(): a=marvin, p1=edgar, p2=jasper, p3=barney, p4=pickle
+  const five = () => table(5); // pot 5, everyone 9, a spins first
+  it("Marvin spins again after a Nun", () => {
+    const g = five();
+    applySpin(g, "a", 0, 1, { power: true });
+    expect(g.players[g.turn].id).toBe("a");
+    expect(g.players[0].powerUsed).toBe(true);
+    expect(() => applySpin(g, "a", 0, 2, { power: true })).toThrow(/already/);
+  });
+  it("an armed power that doesn't fire stays unused", () => {
+    const g = five();
+    applySpin(g, "a", 1, 1, { power: true }); // gimel, not nun
+    expect(g.players[0].powerUsed).toBeFalsy();
+    expect(g.players[g.turn].id).toBe("p1");
+  });
+  it("Edgar pays nothing on a Shin", () => {
+    const g = five();
+    applySpin(g, "a", 0, 1);
+    applySpin(g, "p1", 3, 2, { power: true });
+    expect(g.players[1].gelt).toBe(9);
+    expect(g.pot).toBe(5);
+  });
+  it("Jasper fetches 2 before spinning", () => {
+    const g = five();
+    applySpin(g, "a", 0, 1);
+    applySpin(g, "p1", 0, 2);
+    applySpin(g, "p2", 2, 3, { power: true }); // fetch 2 -> pot 3, hei takes 2
+    expect(g.players[2].gelt).toBe(9 + 2 + 2);
+    expect(g.pot).toBe(1);
+  });
+  it("Barney's Shin doesn't count and he spins again", () => {
+    const g = five();
+    for (const id of ["a", "p1", "p2"]) applySpin(g, id, 0, 1);
+    applySpin(g, "p3", 3, 2, { power: true });
+    expect(g.players[3].gelt).toBe(9);
+    expect(g.players[g.turn].id).toBe("p3");
+  });
+  it("Pickle takes 1 from the leader", () => {
+    const g = five();
+    applySpin(g, "a", 1, 1); // a takes pot: 14
+    for (const id of ["p1", "p2", "p3"]) applySpin(g, id, 0, 2);
+    applySpin(g, "p4", 0, 3, { power: true });
+    // a 14 -> 13 (stolen), pickle 9 -> 10; then night 2's ante takes 1 from each
+    expect(g.players[0].gelt).toBe(12);
+    expect(g.players[4].gelt).toBe(9);
+    const spin = g.log.filter((e) => e.kind === "spin").pop() as any;
+    expect(spin.stole).toBeTruthy();
+  });
+  it("Taco eats the whole pot on a Hei", () => {
+    const g = newGame({ slug: "x", now: 0, seats: 2, host: { ...host, character: "taco" } });
+    join(g, { id: "b", token: "tb", handle: "B", character: "edgar", now: 0 });
+    g.bonus = {};
+    applySpin(g, "a", 2, 1, { power: true });
+    expect(g.pot).toBe(0);
+    expect(g.players[0].gelt).toBe(11);
   });
 });

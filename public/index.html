@@ -35,7 +35,7 @@ h1{margin:0;display:flex;align-items:center;gap:10px;font:700 28px/1.05 "Pixelif
 .tb{min-height:44px;padding:0 12px;border-radius:8px;background:var(--panel);border:2px solid var(--line);font:500 15px Rubik,sans-serif;backdrop-filter:blur(6px)}
 .nights{display:flex;align-items:center;gap:10px;background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:6px 12px;font:500 15px Rubik,sans-serif;backdrop-filter:blur(6px)}
 .pips{display:flex;gap:2px}.pips i{width:16px;height:28px;background:url(assets/icons.png) -40px -65px/128px 128px;image-rendering:pixelated}
-.pips i.on{background-position:-72px -65px;filter:drop-shadow(0 -2px 4px #ffb347)}
+.pips i.on{background-position:-72px -65px;filter:drop-shadow(0 -2px 4px #ffb347)}.pips i{position:relative}.pips i.bn::after{content:'★';position:absolute;left:50%;top:-13px;transform:translateX(-50%);font:700 11px Rubik,sans-serif;color:var(--gold)}
 .bg{position:absolute;inset:0;background:url(assets/bg-land-sunset.png) center bottom/cover no-repeat;image-rendering:pixelated}
 .bg.night{background-image:url(assets/bg-land-night.png);opacity:0}
 @media(max-aspect-ratio:1/1){.bg{background-image:url(assets/bg-port-sunset.png)}.bg.night{background-image:url(assets/bg-port-night.png)}}
@@ -167,6 +167,18 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
 .mi.warn{border-color:#ff8a70;color:#ffb4a2}.mi.warn.sure{background:#bb3d3e;color:#fff;border-color:#bb3d3e}
 .menu .fine{margin:0;font-size:14px;color:var(--muted)}
 .pl.gone{opacity:.4}
+
+.banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:4;text-align:center;
+  background:rgba(20,16,42,.92);border:3px solid var(--gold);border-radius:14px;padding:14px 22px;box-shadow:0 0 0 4px rgba(255,205,124,.25),0 20px 50px rgba(10,5,30,.5);width:max-content;max-width:calc(100% - 40px)}
+.banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.banner b{display:block;font:700 28px/1.1 "Pixelify Sans",Rubik,sans-serif;color:var(--gold)}.banner span{display:block;margin-top:4px;color:var(--ink)}
+.nudge{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;background:var(--teal);color:#fff;text-decoration:none;font:500 15px Rubik,sans-serif;box-shadow:0 3px 0 #1d5d5e}
+.nudge[hidden]{display:none}
+.pow{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:2px solid #b8860b;background:#fff8e1;color:#6b4a00;font:500 15px Rubik,sans-serif;cursor:pointer;box-shadow:0 3px 0 #b8860b}
+.pow[aria-pressed=true]{background:#ffc93c;color:#3d2a00;animation:powGlow 1.2s ease-in-out infinite}
+.pow[hidden]{display:none}
+@keyframes powGlow{50%{box-shadow:0 3px 0 #b8860b,0 0 0 6px rgba(255,201,60,.45)}}
+@media (prefers-reduced-motion:reduce){.pow[aria-pressed=true]{animation:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -184,7 +196,10 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
     </div>
   </header>
   <div class="toast" id="toast" role="status" aria-live="polite"><div class="pic"><img id="tI" alt=""><i id="tG" lang="he"></i></div><div><b id="tT"></b><span id="tD"></span></div></div>
+  <div class="banner" id="banner" role="status" aria-live="polite"><b id="bnT"></b><span id="bnD"></span></div>
   <footer class="dock">
+    <a class="nudge" id="nudge" hidden></a>
+    <button type="button" class="pow" id="pow" aria-pressed="false" hidden></button>
     <p id="msg">Loading the beach…</p>
     <button class="spin" id="spin" disabled>Spin for Marvin</button>
   </footer>
@@ -196,6 +211,8 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
     <p>Everyone starts with 10 gelt. Each night a candle is lit, everyone puts one gelt in the pot, and each friend takes one spin. After the eighth night, whoever has the most gelt wins.</p>
     <p>Whichever letter lands face up:</p>
     <div class="rules" id="rulesList"></div>
+    <p>Online extras: who spins first moves one seat each night. Two surprise bonus nights (never the first) bring Double gelt or a Wild Gimel. And each friend has one power per game. Tap the ★ button before your spin to arm it; it fires only if its moment comes, otherwise it stays saved.</p>
+    <div class="rules pw" id="powList"></div>
     <p>The letters still stand for <i>Nes Gadol Haya Sham</i>: a great miracle happened there. The miracle here is Marvin.</p>
     <p>Pixel art of the four friends and Carmel Beach was made for this game.</p>
     <p>Music: I Have a Little Dreidel (Goldfarb and Grossman, 1927) while it spins, and Ma'oz Tzur (traditional) between spins, both as kawaii chiptune klezmer.</p>
@@ -346,7 +363,11 @@ const ROSTER=[
   {id:'pickle',name:'Pickle',kind:'the tuxedo cat',treat:'pickle'},
   {id:'taco',name:'Taco',kind:'the chunky cat',treat:'taco'}];
 // the friends playing this game, in turn order; waiting spots along the back of the board
-let CAST=[];const SLOTS=[[-.95,-2.5],[-.58,-2.75],[.58,-2.75],[.95,-2.5],[-.24,-2.95]],USE={1:[0],2:[0,3],3:[0,1,3],4:[0,1,2,3],5:[0,1,4,2,3]};let ONLINE=null;const SPK_ON='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',SPK_OFF='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+let CAST=[];const SLOTS=[[-.95,-2.5],[-.58,-2.75],[.58,-2.75],[.95,-2.5],[-.24,-2.95]],USE={1:[0],2:[0,3],3:[0,1,3],4:[0,1,2,3],5:[0,1,4,2,3]};let ONLINE=null;const bonusMap=()=>ONLINE&&ONLINE.state&&ONLINE.active()&&ONLINE.state.bonus||{};
+const ROSTER_IDS=['marvin','edgar','jasper','barney','pickle','taco'];
+const POWERS={marvin:['Puppy eyes','If you land a Nun, spin again.'],edgar:['Meant to do that','If you land a Shin, you pay nothing.'],jasper:['Fetch!','Bring back 2 gelt from the pot before you spin.'],barney:['Wise old owl','If you land a Nun or Shin, it doesn\'t count: spin again.'],pickle:['It will pay','After you spin, take 1 gelt from whoever is leading.'],taco:['Second helping','If you land a Hei, eat the whole pot instead of half.']};
+const BONUS_TXT={double:['Double gelt','Everyone puts in 2 tonight, and a Shin pays 2.'],wild:['Wild Gimel','Tonight a Hei takes the whole pot, just like Gimel.']};const SPK_ON='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',SPK_OFF='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+$('#powList').innerHTML=ROSTER_IDS.map(id=>`<div><div class="pic"><img src="assets/av-${id}.png" alt="" class="pix"></div><div><b>${id[0].toUpperCase()+id.slice(1)}: ${POWERS[id][0]}</b><span>${POWERS[id][1]}</span></div></div>`).join('');
 ROSTER.forEach((c,i)=>{c.i=i;c.tex=pixTex(ART[c.id]);c.tex.repeat.set(.25,1/7);
   c.spr=new THREE.Sprite(new THREE.SpriteMaterial({map:c.tex,transparent:true,alphaTest:.5}));c.spr.center.set(.5,4/64);c.spr.scale.set(2.3,2.3,1);scene.add(c.spr);
   Object.assign(c,{a:'idle',t:0,x:0,z:-2.6,goal:null,run:0,puff:0,g:10,fy:0,slot:0,sz:-2.6});c.spr.visible=false});
@@ -621,7 +642,7 @@ let finaleOn=false,night=1,pot=0,pending=false;
 const say=t=>{$('#msg').textContent=t};
 $('#pips').innerHTML='<i></i>'.repeat(8);
 const boardHTML=()=>CAST.map(c=>`<div class="pl" id="pl-${c.id}"><img class="cr" src="assets/crown.png" alt=""><span class="av" style="background-position:${c.i*20}% 0"></span><span class="nm">${ONLINE&&ONLINE.active()&&c.handle?esc(c.handle):c.name}</span><b>${c.g}</b><span class="dl" aria-hidden="true"></span></div>`).join('');
-function updNights(){$('#nightT').textContent=`Night ${night} of 8`;document.querySelectorAll('#pips i').forEach((p,i)=>p.classList.toggle('on',i<night));$('#potN').textContent=pot;coins.forEach((m,i)=>m.visible=i<pot)}
+function updNights(){const BN=bonusMap();$('#nightT').textContent=`Night ${night} of 8`+(BN[night]?` · ★ ${BONUS_TXT[BN[night]][0]}`:'');document.querySelectorAll('#pips i').forEach((p,i)=>{p.classList.toggle('on',i<night);p.classList.toggle('bn',!!BN[i+1])});$('#potN').textContent=pot;coins.forEach((m,i)=>m.visible=i<pot)}
 function updBoard(){const mx=Math.max(...CAST.map(c=>c.g)),all=CAST.every(c=>c.g===mx);
   CAST.forEach(c=>{const e=$('#pl-'+c.id);e.querySelector('b').textContent=c.g;e.classList.toggle('on',c===cur()&&!finaleOn);e.classList.toggle('lead',!all&&c.g===mx);e.setAttribute('aria-label',`${c.handle?c.handle+' as ':''}${c.name}: ${c.g} gelt${c===cur()&&!finaleOn?', spinning now':''}`)})}
 function delta(c,n){if(!n)return;const e=$('#pl-'+c.id+' .dl');e.textContent=(n>0?'+':'−')+Math.abs(n);e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
@@ -631,13 +652,23 @@ let toastT=0;
 const NUN={pickle:'Pickle glares at the dreidel. It will pay.',taco:'Taco sighs and melts into a puddle.',marvin:'Not even with those puppy eyes.',edgar:'Edgar meant to do that.',jasper:'His tail is still wagging, though.',barney:'Barney blinks, unimpressed.'};
 function toast(f,c,d){const L=LET[f],pic=$('#tI');pic.src=c.id==='marvin'?L.img:`assets/av-${c.id}.png`;pic.classList.toggle('pix',c.id!=='marvin');$('#tG').textContent=L.h;
   $('#tT').textContent=[`Nothing for ${c.name}`,`${c.name} takes the pot!`,`${c.name} takes half`,`${c.name} puts one in`][f];
-  $('#tD').textContent=f===0?NUN[c.id]:f===3?(d?`−1 gelt. The pot is now ${pot}.`:`${c.name} has no gelt left to give.`):d?`+${d} gelt. ${pot?`${pot} left in the pot.`:'The pot is empty.'}`:'The pot was already empty.';
+  $('#tD').textContent=f===0?NUN[c.id]:f===3?(d?`−${-d} gelt. The pot is now ${pot}.`:`${c.name} has no gelt left to give.`):d?`+${d} gelt. ${pot?`${pot} left in the pot.`:'The pot is empty.'}`:'The pot was already empty.';
   $('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('on'),2900)}
 function burst(f,c){const o=ctr.clone();o.y+=.5;if(f===1){emit(c.treat,reduce?5:10,o,'pop');emit('coin',reduce?4:8,o,'pop');emit('star',reduce?1:3,o,'pop')}else if(f===2){emit('heart',reduce?4:6,o,'float');emit('coin',3,o,'pop')}else if(f===3)emit('zzz',3,o,'float');else emit('shell',1,o,'sink')}
+
+// the other friends react: glare at a big win, smug stretch when someone pays, perk up at a Hei
+function reactAll(c,f){const others=CAST.filter(o=>o!==c&&!o.left);
+  others.forEach(o=>act(o,f===1?'eyes':f===3?'stretch':f===2?'watch':'idle'));
+  if(!others.length)return;const o=others[Math.floor(Math.random()*others.length)];
+  if(!reduce&&f===3)emit('heart',2,new THREE.Vector3(o.x,1.7,o.z),'float');
+  if(!reduce&&f===1)emit('zzz',1,new THREE.Vector3(o.x,1.7,o.z),'float');
+  if(ac&&(f===1||f===3))voice(o,ac.currentTime+1.6,1);
+  if(c.g===0&&f!==1)setTimeout(()=>act(c,'nap'),1800);
+  const mx=Math.max(...CAST.filter(x=>!x.left).map(x=>x.g));if(f===1&&c.g===mx&&CAST.filter(x=>!x.left&&x.g===mx).length===1&&!reduce)setTimeout(()=>{c.run=0;act(c,'zoom')},1600)}
 function land(f){const c=cur();let d=0;
   if(f===1){d=pot;pot=0}else if(f===2){d=Math.ceil(pot/2);pot-=d}else if(f===3&&c.g>0){d=-1;pot++}
   c.g+=d;delta(c,d);updBoard();updNights();toast(f,c,d);
-  act(c,['eyes','dig','stretch','nap'][f]);visit(c);stinger(f,c);burst(f,c);CAST.forEach(o=>{if(o!==c)act(o,'idle')});
+  act(c,['eyes','dig','stretch','nap'][f]);visit(c);stinger(f,c);burst(f,c);reactAll(c,f);
   say(`${LET[f].n}. ${turn===CAST.length-1?(night===8?'That was the last spin of Hanukkah!':`Night ${night} is done.`):`${CAST[turn+1].name} is up next.`}`);
   clearTimeout(backT);pending=true;backT=setTimeout(nextTurn,3600)}
 function nextTurn(){if(finaleOn)return;pending=false;if(D.mode==='rest')D.mode='hold';act(cur(),'idle');
@@ -790,17 +821,31 @@ function hardSync(s){setCast(s.players);pot=s.pot;night=s.night;const ti=s.playe
   if(s.status==='finished'){document.title="Marvin's Dreidel";forget(s.slug);if(!finaleOn)finale();return}
   if(s.status==='ended'){document.title="Marvin's Dreidel";showEnded(s);return}
   const c=cur(),mine=c&&c.pid===ON.me;ready=!!mine;$('#spin').disabled=!ready;
-  $('#spin').textContent=mine?`Spin for ${c.name}`:`${c.handle}'s turn`;turnMsg();
+  $('#spin').textContent=mine?`Spin for ${c.name}`:`${c.handle}'s turn`;turnMsg();nightNews(s);powUI();
   document.title=(mine?'● Your turn · ':'')+"Marvin's Dreidel"}
-const LOW_MS=4*3600*1000; // only mention the 12 hour skip once less than this is left
+const LOW_MS=4*3600*1000,NUDGE_MS=30*60*1000;
+// one power per friend per game: arm it before the spin, it fires only if its moment comes
+function powUI(){const b=$('#pow'),s=ON.state,c=cur(),me=s&&s.players.find(p=>p.id===ON.me);
+  const show=!!(s&&s.status==='playing'&&me&&c&&c.pid===ON.me&&!me.powerUsed&&ready);
+  if(!show){b.hidden=true;ON.armed=false;b.setAttribute('aria-pressed','false');return}
+  const P=POWERS[me.character];b.hidden=false;b.setAttribute('aria-pressed',String(!!ON.armed));
+  b.textContent=ON.armed?`★ ${P[0]} is ready`:`★ Use ${P[0]}`;b.title=P[1]}
+$('#pow').onclick=()=>{audio();ON.armed=!ON.armed;powUI();const me=ON.state&&ON.state.players.find(p=>p.id===ON.me);
+  if(me)say(ON.armed?`${POWERS[me.character][0]} is ready: ${POWERS[me.character][1]} Now spin!`:'Power saved for later. Flick the dreidel or tap Spin.')};
+let bannerT=0;function banner(t,d){$('#bnT').textContent=t;$('#bnD').textContent=d;$('#banner').classList.add('on');clearTimeout(bannerT);bannerT=setTimeout(()=>$('#banner').classList.remove('on'),4200)}
+function nightNews(s){if(ON.newsNight===s.night)return;const first=ON.newsNight==null;ON.newsNight=s.night;const b=(s.bonus||{})[s.night];
+  if(b)banner(`★ Night ${s.night}: ${BONUS_TXT[b][0]}`,BONUS_TXT[b][1]);else if(!first&&s.night>1){const c=cur();banner(`Night ${s.night}`,`A new candle. ${c?c.handle+' spins first tonight.':''}`)}} // only mention the 12 hour skip once less than this is left
 function turnMsg(){const s=ON.state;if(!s||s.status!=='playing')return;const c=cur(),mine=c&&c.pid===ON.me;
   const left=s.turnDeadline?s.turnDeadline-Date.now():Infinity,low=left<LOW_MS,by=fmtTime(s.turnDeadline);
   say(mine?`Your turn, ${c.handle}! Flick the dreidel or tap Spin.${low?` Spin by ${by} or this turn is skipped.`:''}`:
-    ON.me?`Night ${night}. Waiting for ${c.handle} to spin ${c.name}.${low?` They're skipped at ${by}.`:''}`:`You're watching. Night ${night}, ${c.handle} spins next.`)}
+    ON.me?`Night ${night}. Waiting for ${c.handle} to spin ${c.name}.${low?` They're skipped at ${by}.`:''}`:`You're watching. Night ${night}, ${c.handle} spins next.`);
+  const n=$('#nudge'),idle=Date.now()-s.turnStartedAt;
+  if(ON.me&&!mine&&c&&idle>=NUDGE_MS){const body=`Hey ${c.handle}, it's your turn to spin ${c.name} in Marvin's Dreidel! ${location.origin}/g/${s.slug}`;
+    n.href='sms:?&body='+encodeURIComponent(body);n.textContent=`💬 Text ${c.handle} a nudge`;n.hidden=false}else n.hidden=true}
 setInterval(()=>{if(ON.state&&ON.state.status==='playing'&&!ON.busy&&!ON.spinning&&D.mode!=='spin'&&D.mode!=='fall'&&D.mode!=='rest')turnMsg()},60000);
 function forget(slug){try{const a=JSON.parse(ls.get('dreidel-games')||'[]').filter(g=>g.slug!==slug);ls.set('dreidel-games',JSON.stringify(a))}catch(e){}}
 function goHome(){location.href='/'}
-function showEnded(s){forget(s.slug);ready=false;$('#spin').disabled=true;$('#spin').textContent='Game over';
+function showEnded(s){$('#nudge').hidden=true;$('#pow').hidden=true;forget(s.slug);ready=false;$('#spin').disabled=true;$('#spin').textContent='Game over';
   const e=[...s.log].reverse().find(x=>x.kind==='end'),by=e&&e.endedBy?who(e.endedBy):'The host';
   say(`${by} ended this game.`);panel(`<h2>Game ended</h2><p>${esc(by)} ended this game for everyone.</p><button class="go" id="eHome">Back to home</button>`);$('#eHome').onclick=goHome}
 // the menu's game section depends on who you are at this table
@@ -835,18 +880,29 @@ function pump(){if(ON.busy||ON.spinning||!ON.state)return;const s=ON.state,first
   if(skips.length&&s.status==='playing')say(`${[...new Set(skips.map(e=>who(e.playerId)))].join(' and ')} ${skips.length>1?'were':'was'} skipped after 12 hours. `+$('#msg').textContent)}
 
 function landOnline(e){const c=CAST.find(x=>x.pid===e.playerId)||cur();turn=CAST.indexOf(c);
-  c.g+=e.delta;pot=e.pot;delta(c,e.delta);updBoard();updNights();toast(e.face,c,e.delta);
-  act(c,['eyes','dig','stretch','nap'][e.face]);visit(c);stinger(e.face,c);burst(e.face,c);CAST.forEach(o=>{if(o!==c)act(o,'idle')});
+  const extra=(e.fetched||0)+(e.stole?e.stole.amount:0),vic=e.stole&&CAST.find(x=>x.pid===e.stole.from);
+  c.g+=e.delta+extra;pot=e.pot;delta(c,e.delta+extra);if(vic){vic.g-=e.stole.amount;delta(vic,-e.stole.amount);act(vic,'eyes')}
+  updBoard();updNights();toast(e.face,c,e.delta);
+  act(c,['eyes','dig','stretch','nap'][e.face]);visit(c);stinger(e.face,c);burst(e.face,c);
+  if(e.power)powerNews(e,c,vic);else reactAll(c,e.face);
+  if(e.face===2&&e.pot===0&&e.delta>0&&bonusMap()[night]==='wild'){$('#tT').textContent=`Wild Gimel! ${c.name} takes it all`}
   say(`${LET[e.face].n} for ${c.handle}.`);
   clearTimeout(backT);backT=setTimeout(()=>{if(D.mode==='rest')D.mode='hold';act(c,'idle');ON.spinning=false;ON.busy=false;pump();
     setTimeout(()=>{if(D.mode!=='spin'&&D.mode!=='fall'&&!finaleOn)choirStart()},700)},3600)}
+
+function powerNews(e,c,vic){const P=POWERS[e.power],nm=c.handle===c.name?c.name:`${c.handle}'s ${c.name}`;
+  const what={marvin:'Puppy eyes work every time. Spin again!',edgar:'Landed a Shin, paid nothing.',jasper:`Fetched ${e.fetched} gelt from the pot.`,
+    barney:'That landing doesn\'t count. Spin again!',pickle:vic?`Took 1 gelt from ${vic.handle}.`:'Nobody had gelt to take.',taco:'Ate the whole pot!'}[e.power];
+  banner(`★ ${nm}: ${P[0]}`,what);if(!reduce)setTimeout(()=>{c.run=0;act(c,'zoom')},900);if(ac)[0,4,7,12,16].forEach((t,i)=>mbox(ac.currentTime+.15+i*.07,hz(659.25,t),.14));
+  CAST.forEach(o=>{if(o!==c&&o!==vic&&!o.left)act(o,'watch')});
+  if(e.again)$('#tD').textContent=`${$('#tD').textContent} ${c.name} spins again.`}
 
 // my own spin: animate straight away, the server's roll decides which face it lands on
 async function spinOnline(str,dir){if(!ready||!ON.state||ON.state.status!=='playing')return;audio();ready=false;$('#spin').disabled=true;ON.spinning=true;ON.myEntry=null;
   $('#toast').classList.remove('on');clearTimeout(backT);say(`${cur().name} spins…`);CAST.forEach(c=>act(c,'watch'));D.want=null;D.await=true;
   const go=()=>{onLand=()=>{if(ON.myEntry)landOnline(ON.myEntry);else{ON.spinning=false;pump()}};startSpin(str,dir)};
   if(D.mode==='rest'){D.mode='hold';setTimeout(go,500)}else go();
-  try{const j=await api('/'+ON.slug+'/spin',{str,dir}),s=j.state;let i=s.log.length-1;while(i>=0&&!(s.log[i].kind==='spin'&&s.log[i].playerId===ON.me))i--;
+  try{const power=!!ON.armed;ON.armed=false;$('#pow').hidden=true;const j=await api('/'+ON.slug+'/spin',{str,dir,power}),s=j.state;let i=s.log.length-1;while(i>=0&&!(s.log[i].kind==='spin'&&s.log[i].playerId===ON.me))i--;
     ON.myEntry=s.log[i];ON.lastSeq=Math.max(ON.lastSeq,gidx(s,i)+1);if(!ON.state||s.seq>=ON.state.seq)ON.state=s;D.want=j.face}
   catch(e){ON.myEntry=null;say(e.message);api('/'+ON.slug).then(j=>{ON.state=j.state}).catch(()=>{})}
   finally{D.await=false}}
