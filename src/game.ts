@@ -28,6 +28,7 @@ export interface Player {
   gelt: number;
   joinedAt: number;
   skips: number;
+  left?: boolean; // gave up their seat mid-game: no more turns, no ante, can't win
 }
 
 export type LogEntry =
@@ -36,12 +37,13 @@ export type LogEntry =
   | { t: number; kind: "night"; night: number; pot: number }
   | { t: number; kind: "spin"; playerId: string; face: Face; delta: number; pot: number; str: number; dir: 1 | -1 }
   | { t: number; kind: "skip"; playerId: string }
-  | { t: number; kind: "end"; winnerIds: string[] };
+  | { t: number; kind: "leave"; playerId: string }
+  | { t: number; kind: "end"; winnerIds: string[]; endedBy?: string };
 
 export interface GameState {
   slug: string;
   createdAt: number;
-  status: "lobby" | "playing" | "finished";
+  status: "lobby" | "playing" | "finished" | "ended";
   seats: number;
   hostId: string;
   players: Player[];
@@ -145,7 +147,7 @@ export function start(g: GameState, byPlayerId: string, now: number) {
 
 function ante(g: GameState, now: number) {
   for (const p of g.players) {
-    if (p.gelt > 0) {
+    if (!p.left && p.gelt > 0) {
       p.gelt--;
       g.pot++;
     }
@@ -155,21 +157,57 @@ function ante(g: GameState, now: number) {
 
 function finish(g: GameState, now: number) {
   g.status = "finished";
-  const mx = Math.max(...g.players.map((p) => p.gelt));
-  g.winnerIds = g.players.filter((p) => p.gelt === mx).map((p) => p.id);
+  const still = g.players.filter((p) => !p.left);
+  const mx = Math.max(...still.map((p) => p.gelt));
+  g.winnerIds = still.filter((p) => p.gelt === mx).map((p) => p.id);
   log(g, { t: now, kind: "end", winnerIds: g.winnerIds });
 }
 
 // Move to the next seat; after the last seat a new night begins (or the game ends after night 8).
 function advance(g: GameState, now: number) {
-  g.turn++;
-  if (g.turn >= g.players.length) {
-    if (g.night >= NIGHTS) return finish(g, now);
-    g.night++;
-    g.turn = 0;
-    ante(g, now);
+  for (;;) {
+    g.turn++;
+    if (g.turn >= g.players.length) {
+      if (g.night >= NIGHTS) return finish(g, now);
+      g.night++;
+      g.turn = 0;
+      ante(g, now);
+    }
+    if (!g.players[g.turn].left) break; // players who left don't get turns
   }
   g.turnStartedAt = now;
+}
+
+/**
+ * Give up your seat. In the lobby the seat opens up again (the host can't leave a lobby,
+ * only end it). Mid-game the player keeps their gelt on the board but gets no more turns;
+ * if fewer than two players remain, the game finishes.
+ */
+export function leave(g: GameState, playerId: string, now: number) {
+  const i = g.players.findIndex((p) => p.id === playerId);
+  if (i < 0) throw new GameError(403, "You're not seated at this game");
+  if (g.status === "lobby") {
+    if (playerId === g.hostId) throw new GameError(409, "The host can end the table instead");
+    g.players.splice(i, 1);
+    log(g, { t: now, kind: "leave", playerId });
+    return;
+  }
+  if (g.status !== "playing") return;
+  const p = g.players[i];
+  if (p.left) return;
+  p.left = true;
+  log(g, { t: now, kind: "leave", playerId });
+  if (g.players.filter((x) => !x.left).length < 2) return finish(g, now);
+  if (g.turn === i) advance(g, now);
+}
+
+/** The host ends the table for everyone. Nobody wins. */
+export function end(g: GameState, playerId: string, now: number) {
+  if (playerId !== g.hostId) throw new GameError(403, "Only the host can end the game for everyone");
+  if (g.status === "finished" || g.status === "ended") return;
+  g.status = "ended";
+  g.winnerIds = [];
+  log(g, { t: now, kind: "end", winnerIds: [], endedBy: playerId });
 }
 
 export function randomFace(): Face {

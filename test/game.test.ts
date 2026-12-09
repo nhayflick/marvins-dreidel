@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IDLE_SKIP_MS, applyIdleSkips, applySpin, join, newGame, publicView, start, GameError } from "../src/game";
+import { IDLE_SKIP_MS, applyIdleSkips, applySpin, end, join, leave, newGame, publicView, start, GameError } from "../src/game";
 
 const H = 3600_000;
 const host = { id: "a", token: "ta", handle: "Nathan", character: "marvin" };
@@ -76,5 +76,37 @@ describe("idle skip", () => {
     expect(g.status).toBe("finished");
     expect(g.log.filter((e) => e.kind === "skip").length).toBe(16);
     expect(g.turnStartedAt).toBe(15 * IDLE_SKIP_MS);
+  });
+});
+
+describe("leaving and ending", () => {
+  it("frees a lobby seat but keeps the host", () => {
+    const g = table(2, 4);
+    leave(g, "p1", 1);
+    expect(g.players.map((p) => p.id)).toEqual(["a"]);
+    expect(() => leave(g, "a", 1)).toThrow(/host/);
+  });
+  it("mid-game a leaver gets no turns or ante, and their turn passes on", () => {
+    const g = table(3);
+    leave(g, "a", 1); // it was a's turn
+    expect(g.players[g.turn].id).toBe("p1");
+    applySpin(g, "p1", 0, 2);
+    applySpin(g, "p2", 0, 3); // night 2: a doesn't ante
+    expect(g.night).toBe(2);
+    expect(g.players[0].gelt).toBe(9);
+    expect(g.players[g.turn].id).toBe("p1");
+  });
+  it("finishes when only one player is left", () => {
+    const g = table(2);
+    leave(g, "p1", 1);
+    expect(g.status).toBe("finished");
+    expect(g.winnerIds).toEqual(["a"]);
+  });
+  it("only the host can end it for everyone", () => {
+    const g = table(3);
+    expect(() => end(g, "p1", 1)).toThrow(/host/);
+    end(g, "a", 1);
+    expect(g.status).toBe("ended");
+    expect(publicView(g, 1).turnDeadline).toBeNull();
   });
 });

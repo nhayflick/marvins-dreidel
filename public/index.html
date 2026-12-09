@@ -137,7 +137,7 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
 .sb:disabled{opacity:.4;cursor:default}
 
 /* online tables */
-#onS{z-index:9}
+#onS{z-index:9}#menuS{z-index:10}
 #onC .go.alt{background:var(--panel);color:var(--ink);border:2px solid var(--line);box-shadow:none;margin-top:10px}
 #onC .sub{margin:14px 0 6px;color:var(--sand);font:500 15px Rubik,sans-serif}
 #onC .fine{font-size:14px;margin-top:14px}
@@ -159,6 +159,14 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
 .seats img{width:32px;height:32px;image-rendering:pixelated;border-radius:4px}.seats small{margin-left:auto;color:var(--muted)}
 .share{display:flex;gap:8px}.share .tb{flex:none}
 .mine{margin:0;padding-left:20px}.mine a{color:var(--gold)}
+
+.tb.ic{width:44px;padding:0;display:grid;place-items:center}
+.menu,#menuGame{display:grid;gap:10px}.menu h2{margin-bottom:4px}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
+.mi{min-height:50px;border-radius:10px;border:2px solid var(--line);background:#14102a;font:500 17px Rubik,sans-serif;text-align:left;padding:0 14px}
+.mi.warn{border-color:#ff8a70;color:#ffb4a2}.mi.warn.sure{background:#bb3d3e;color:#fff;border-color:#bb3d3e}
+.menu .fine{margin:0;font-size:14px;color:var(--muted)}
+.pl.gone{opacity:.4}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -171,9 +179,8 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
     <div class="nights" aria-live="polite"><span id="nightT">Night 1 of 8</span><span class="pips" id="pips"></span><span class="pot" title="Gelt in the pot"><img src="assets/pot.png" alt="Pot"><b id="potN">0</b></span></div>
     <div class="board" id="board" aria-label="Gelt scores"></div>
     <div class="tools">
-      <button class="tb" id="skinBtn" title="Change the dreidel">Sea glass</button>
-      <button class="tb" id="rulesBtn">Rules</button>
-      <button class="tb" id="muteBtn" aria-pressed="false">Sound on</button>
+      <button class="tb ic" id="muteBtn" aria-pressed="false" aria-label="Sound is on" title="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button class="tb ic" id="menuBtn" aria-label="Menu" aria-haspopup="dialog" title="Menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     </div>
   </header>
   <div class="toast" id="toast" role="status" aria-live="polite"><div class="pic"><img id="tI" alt=""><i id="tG" lang="he"></i></div><div><b id="tT"></b><span id="tD"></span></div></div>
@@ -202,6 +209,13 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
     <p class="selmsg" id="selMsg" aria-live="polite">Pick 2 to 4 friends.</p>
     <div class="selbar"><button class="sb start" id="startBtn" disabled>Start</button></div>
   </section>
+  <div class="sheet" id="menuS"><div class="card menu" role="dialog" aria-labelledby="menuH">
+    <h2 id="menuH">Menu</h2>
+    <div class="mrow"><span>Dreidel style</span><button class="tb" id="skinBtn" title="Change the dreidel">Sea glass</button></div>
+    <button class="mi" id="rulesBtn">How to play</button>
+    <div id="menuGame"></div>
+    <button class="go alt" data-close>Close</button>
+  </div></div>
   <div class="sheet" id="onS"><div class="card" id="onC" aria-live="polite"></div></div>
   <div class="sheet" id="fin"><div class="card fin">
     <img id="finImg" alt="">
@@ -332,7 +346,7 @@ const ROSTER=[
   {id:'pickle',name:'Pickle',kind:'the tuxedo cat',treat:'pickle'},
   {id:'taco',name:'Taco',kind:'the chunky cat',treat:'taco'}];
 // the friends playing this game, in turn order; waiting spots along the back of the board
-let CAST=[];const SLOTS=[[-.95,-2.5],[-.58,-2.75],[.58,-2.75],[.95,-2.5],[-.24,-2.95]],USE={1:[0],2:[0,3],3:[0,1,3],4:[0,1,2,3],5:[0,1,4,2,3]};let ONLINE=null;
+let CAST=[];const SLOTS=[[-.95,-2.5],[-.58,-2.75],[.58,-2.75],[.95,-2.5],[-.24,-2.95]],USE={1:[0],2:[0,3],3:[0,1,3],4:[0,1,2,3],5:[0,1,4,2,3]};let ONLINE=null;const SPK_ON='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',SPK_OFF='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 ROSTER.forEach((c,i)=>{c.i=i;c.tex=pixTex(ART[c.id]);c.tex.repeat.set(.25,1/7);
   c.spr=new THREE.Sprite(new THREE.SpriteMaterial({map:c.tex,transparent:true,alphaTest:.5}));c.spr.center.set(.5,4/64);c.spr.scale.set(2.3,2.3,1);scene.add(c.spr);
   Object.assign(c,{a:'idle',t:0,x:0,z:-2.6,goal:null,run:0,puff:0,g:10,fy:0,slot:0,sz:-2.6});c.spr.visible=false});
@@ -549,7 +563,7 @@ function stinger(f,c){const a=audio();if(!a||muted)return;const t=a.currentTime;
   else{for(let k=0;k<2;k++){const s0=t+k*1.3,s=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();s.buffer=NOISE;bp.type='bandpass';bp.frequency.value=320;bp.Q.value=2;
       g.gain.setValueAtTime(0,s0);g.gain.linearRampToValueAtTime(.5,s0+.55);g.gain.exponentialRampToValueAtTime(.001,s0+.9);s.connect(bp).connect(g).connect(OUT());s.start(s0,Math.random());s.stop(s0+.95);
       tone(1500,k*1.3+1,.25,.04)}}}
-$('#muteBtn').onclick=e=>{muted=!muted;e.currentTarget.textContent=muted?'Sound off':'Sound on';e.currentTarget.setAttribute('aria-pressed',muted);audio();
+$('#muteBtn').onclick=e=>{muted=!muted;e.currentTarget.innerHTML=muted?SPK_OFF:SPK_ON;e.currentTarget.setAttribute('aria-label',muted?'Sound is off':'Sound is on');e.currentTarget.setAttribute('aria-pressed',muted);audio();
   if(master)master.gain.setTargetAtTime(muted?0:1,ac.currentTime,.02);if(muted)choirStop();else if(ready&&D.mode!=='spin'&&D.mode!=='fall')choirStart()};
 // Phones only allow sound after a real tap, and iPhones mute web audio on the silent switch
 // unless the page also plays a media element. Unlock on every kind of gesture until it works.
@@ -634,7 +648,7 @@ function nextTurn(){if(finaleOn)return;pending=false;if(D.mode==='rest')D.mode='
   setTimeout(()=>{if(ready&&D.mode!=='spin'&&D.mode!=='fall')choirStart()},700)}
 const names=a=>a.length<3?a.map(c=>c.name).join(' and '):a.slice(0,-1).map(c=>c.name).join(', ')+' and '+a[a.length-1].name;
 function finale(){finaleOn=true;ready=false;$('#spin').disabled=true;document.body.classList.add('party');D.mode='hold';
-  const mx=Math.max(...CAST.map(c=>c.g)),W=CAST.filter(c=>c.g===mx);
+  const live=CAST.filter(c=>!c.left),mx=Math.max(...live.map(c=>c.g)),W=live.filter(c=>c.g===mx);
   CAST.forEach(c=>{c.goal=null;act(c,c===W[0]?'zoom':W.includes(c)?'dig':'eyes')});W[0].run=0;updBoard();
   choirStop();fanfare();if(ac)voice(W[0],ac.currentTime+1.4);let n=0;const fire=()=>{if(!finaleOn||n++>14)return;firework();if(Math.random()<.5)setTimeout(firework,250);setTimeout(fire,500+Math.random()*400)};fire();
   emit(W[0].treat,10,new THREE.Vector3(0,3,0),'pop');emit('coin',10,new THREE.Vector3(0,3,0),'pop');emit('heart',6,new THREE.Vector3(0,2,0),'float');
@@ -750,11 +764,12 @@ function showLobby(s){const seated=!!ON.me;const link=location.origin+'/g/'+s.sl
     const taken=s.players.map(p=>p.character);
     panel(`<h2>${seated?'Your table':'Join the table'}</h2><p class="slug">${esc(s.slug)}</p><div id="onSeats">${lobbyHTML(s)}</div>
     ${seated?`<p class="sub">Send this link to your friends</p><div class="share"><input readonly value="${esc(link)}" aria-label="Game link"><button type="button" class="tb" id="lCopy">${navigator.share?'Share':'Copy'}</button></div>
-      <p class="fine" id="lNote"></p><p class="err" role="alert"></p><button class="go" id="lStart">Start now</button>`
+      <p class="fine" id="lNote"></p><p class="err" role="alert"></p><button class="go" id="lStart">Start now</button><button class="go alt" id="lMenu">Leave or end table</button>`
     :`<label class="fl">Your handle<input id="jH" maxlength="20" autocomplete="nickname" value="${esc(ls.get('dreidel-handle')||'')}"></label>
       <p class="sub">Your friend</p>${friendPicker(taken)}<p class="err" role="alert"></p><button class="go" id="jGo">Take a seat</button>`}
     <p class="fine">Everyone starts with 10 gelt. Eight nights, one spin each per night. A turn is skipped if it sits for 12 hours.</p>`);
     if(seated){$('#lCopy').onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Marvin's Dreidel",text:'Come spin the dreidel with me',url:link});else{await navigator.clipboard.writeText(link);$('#lCopy').textContent='Copied!'}}catch(e){}};
+      $('#lMenu').onclick=()=>{ON.menu();$('#menuS').classList.add('on')};
       $('#lStart').onclick=async()=>{$('#lStart').disabled=true;try{const j=await api('/'+ON.slug+'/start',{});ingest(j.state)}catch(e){err(e.message);$('#lStart').disabled=false}}}
     else{wirePicker(taken);$('#jGo').onclick=async()=>{const handle=$('#jH').value.trim();if(!handle)return err('Pick a handle first.');if(!ON.pick)return err('Pick your friend.');
       $('#jGo').disabled=true;try{const j=await api('/'+ON.slug+'/join',{handle,character:ON.pick});ls.set('dreidel-handle',handle);ls.set(seatKey(ON.slug),j.token);rememberGame(ON.slug);
@@ -767,23 +782,44 @@ function showLobby(s){const seated=!!ON.me;const link=location.origin+'/g/'+s.sl
 function setCast(ps){const key=ps.map(p=>p.character).join();
   if(key!==ON.castKey){ON.castKey=key;ROSTER.forEach(c=>c.spr.visible=false);CAST=ps.map(p=>ROSTER.find(c=>c.id===p.character));
     CAST.forEach((c,k)=>{const sl=SLOTS[USE[CAST.length][k]];c.slot=sl[0];c.sz=sl[1];c.x=c.slot*2.4;c.z=c.sz;c.fy=0;c.spr.visible=true;c.spr.scale.set(2,2,1);c.goal=null;act(c,'idle')});}
-  CAST.forEach((c,k)=>{c.pid=ps[k].id;c.handle=ps[k].handle;c.g=ps[k].gelt});
+  CAST.forEach((c,k)=>{c.pid=ps[k].id;c.handle=ps[k].handle;c.g=ps[k].gelt;c.left=!!ps[k].left});
   if(!$('#board').children.length||$('#board').dataset.key!==key+ps.map(p=>p.handle).join()){$('#board').innerHTML=boardHTML();$('#board').dataset.key=key+ps.map(p=>p.handle).join()}}
 
 function hardSync(s){setCast(s.players);pot=s.pot;night=s.night;const ti=s.players.findIndex(p=>p.id===s.turnPlayerId);if(ti>=0)turn=ti;
-  lightCandles();updBoard();updNights();
-  if(s.status==='finished'){document.title="Marvin's Dreidel";if(!finaleOn)finale();return}
+  lightCandles();updBoard();updNights();CAST.forEach(c=>{const e=$('#pl-'+c.id);if(e)e.classList.toggle('gone',!!c.left)});
+  if(s.status==='finished'){document.title="Marvin's Dreidel";forget(s.slug);if(!finaleOn)finale();return}
+  if(s.status==='ended'){document.title="Marvin's Dreidel";showEnded(s);return}
   const c=cur(),mine=c&&c.pid===ON.me;ready=!!mine;$('#spin').disabled=!ready;
-  $('#spin').textContent=mine?`Spin for ${c.name}`:`${c.handle}'s turn`;
-  const by=fmtTime(s.turnDeadline);
-  say(mine?`Your turn, ${c.handle}! Flick the dreidel or tap Spin. If you don't spin by ${by}, you're skipped.`:
-    ON.me?`Night ${night}. Waiting for ${c.handle} to spin ${c.name}, until ${by} at the latest.`:`You're watching. Night ${night}, ${c.handle} spins next.`);
+  $('#spin').textContent=mine?`Spin for ${c.name}`:`${c.handle}'s turn`;turnMsg();
   document.title=(mine?'● Your turn · ':'')+"Marvin's Dreidel"}
-
+const LOW_MS=4*3600*1000; // only mention the 12 hour skip once less than this is left
+function turnMsg(){const s=ON.state;if(!s||s.status!=='playing')return;const c=cur(),mine=c&&c.pid===ON.me;
+  const left=s.turnDeadline?s.turnDeadline-Date.now():Infinity,low=left<LOW_MS,by=fmtTime(s.turnDeadline);
+  say(mine?`Your turn, ${c.handle}! Flick the dreidel or tap Spin.${low?` Spin by ${by} or this turn is skipped.`:''}`:
+    ON.me?`Night ${night}. Waiting for ${c.handle} to spin ${c.name}.${low?` They're skipped at ${by}.`:''}`:`You're watching. Night ${night}, ${c.handle} spins next.`)}
+setInterval(()=>{if(ON.state&&ON.state.status==='playing'&&!ON.busy&&!ON.spinning&&D.mode!=='spin'&&D.mode!=='fall'&&D.mode!=='rest')turnMsg()},60000);
+function forget(slug){try{const a=JSON.parse(ls.get('dreidel-games')||'[]').filter(g=>g.slug!==slug);ls.set('dreidel-games',JSON.stringify(a))}catch(e){}}
+function goHome(){location.href='/'}
+function showEnded(s){forget(s.slug);ready=false;$('#spin').disabled=true;$('#spin').textContent='Game over';
+  const e=[...s.log].reverse().find(x=>x.kind==='end'),by=e&&e.endedBy?who(e.endedBy):'The host';
+  say(`${by} ended this game.`);panel(`<h2>Game ended</h2><p>${esc(by)} ended this game for everyone.</p><button class="go" id="eHome">Back to home</button>`);$('#eHome').onclick=goHome}
+// the menu's game section depends on who you are at this table
+ON.menu=()=>{const box=$('#menuGame'),s=ON.state;
+  if(!ON.slug){box.innerHTML=`<button class="mi" id="mNew">Pick new friends</button><button class="mi" id="mHome">Home</button>`;
+    $('#mNew').onclick=()=>{$('#menuS').classList.remove('on');openSelect()};$('#mHome').onclick=()=>{$('#menuS').classList.remove('on');showHome()};return}
+  const host=s&&ON.me&&s.hostId===ON.me,live=s&&(s.status==='lobby'||s.status==='playing');
+  let html=`<button class="mi" id="mBack">Back to my tables</button>`;
+  if(ON.me&&live)html+=host?`<button class="mi warn" id="mEnd">End game for everyone</button><p class="fine">Back to my tables keeps your seat, so you can come back to this game.</p>`
+    :`<button class="mi warn" id="mLeave">Leave this game</button><p class="fine">Leaving gives up your seat${s.status==='playing'?' and your remaining spins':''}. Back to my tables keeps it.</p>`;
+  box.innerHTML=html;$('#mBack').onclick=goHome;
+  const confirm2=(b,label,fn)=>{b.onclick=async()=>{if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent=label;return}
+    b.disabled=true;try{const j=await api('/'+ON.slug+'/'+fn,{});forget(ON.slug);if(fn==='leave')ls.set(seatKey(ON.slug),'');ON.state=j.state;goHome()}catch(e){b.disabled=false;b.textContent=e.message}}};
+  if($('#mEnd'))confirm2($('#mEnd'),'Tap again to end it for everyone','end');
+  if($('#mLeave'))confirm2($('#mLeave'),'Tap again to leave','leave')};
 function render(){const s=ON.state;if(!s)return;
   if(s.status==='lobby'){showLobby(s);setCast(s.players);updBoard();ready=false;$('#spin').disabled=true;$('#spin').textContent='Waiting for friends';
     say(ON.me?'Waiting for friends to sit down.':'Pick a friend to join this table.')}
-  else{if(ON.shown==='lobby'||ON.shown===null)closePanel();hardSync(s)}
+  else{if((ON.shown==='lobby'||ON.shown===null)&&s.status!=='ended')closePanel();hardSync(s)}
   ON.shown=s.status}
 
 function ingest(s){if(!s)return;if(ON.state&&s.seq<ON.state.seq)return;ON.state=s;pump()}
@@ -827,7 +863,7 @@ window.addEventListener('popstate',()=>location.reload());
 
 ON.boot=()=>{if(!PATH){if(/[?&]new\b/.test(location.search))showCreate();else showHome();return}
   const slug=PATH[1];ON.slug=slug;ON.token=ls.get(seatKey(slug));say('Finding your table…');ready=false;$('#spin').disabled=true;
-  api('/'+slug).then(j=>{if(!j.playerId&&ON.token)ON.token=null;if(j.playerId)rememberGame(slug);enter(slug,ON.token,j.playerId,j.state)})
+  api('/'+slug).then(j=>{if(!j.playerId&&ON.token)ON.token=null;const meP=j.state.players.find(p=>p.id===j.playerId);if(meP&&meP.left){j.playerId=null;ON.token=null}if(j.playerId)rememberGame(slug);enter(slug,ON.token,j.playerId,j.state)})
     .catch(e=>panel(`<h2>No table here</h2><p>${esc(e.message)}</p><button class="go" id="nNew">Make a new table</button>`)||($('#nNew').onclick=()=>{location.href='/?new'}))};
 ON.spin=spinOnline;
 ON.active=()=>!!ON.slug;
@@ -845,7 +881,8 @@ cv.addEventListener('pointerup',e=>{if(!fl)return;const now=performance.now(),pt
 cv.addEventListener('pointercancel',()=>{fl=null});
 $('#spin').onclick=()=>doSpin(.55+Math.random()*.4,Math.random()<.5?-1:1);
 ready=false;$('#spin').disabled=true;ONLINE.boot();
-$('#rulesBtn').onclick=()=>$('#rulesS').classList.add('on');
+$('#rulesBtn').onclick=()=>{$('#menuS').classList.remove('on');$('#rulesS').classList.add('on')};
+$('#menuBtn').onclick=()=>{audio();if(ONLINE)ONLINE.menu();$('#menuS').classList.add('on')};
 document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(s.id==='fin'||s.id==='onS')return;if(e.target===s||e.target.hasAttribute('data-close'))s.classList.remove('on')}));
 addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.sheet.on:not(#fin):not(#onS)').forEach(s=>s.classList.remove('on'));
   if((e.key===' '||e.key==='Enter')&&document.activeElement===document.body){e.preventDefault();$('#spin').click()}});

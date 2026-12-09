@@ -4,7 +4,9 @@ import {
   GameState,
   applyIdleSkips,
   applySpin,
+  end,
   join,
+  leave,
   newGame,
   nextDeadline,
   publicView,
@@ -131,6 +133,18 @@ export class Game extends DurableObject<Env> {
         case "start": {
           if (req.method !== "POST") break;
           start(g, this.me(g, req).id, now);
+          await this.save(g);
+          return json({ state: publicView(g, now) });
+        }
+        case "leave": {
+          if (req.method !== "POST") break;
+          leave(g, this.me(g, req).id, now);
+          await this.save(g);
+          return json({ state: publicView(g, now) });
+        }
+        case "end": {
+          if (req.method !== "POST") break;
+          end(g, this.me(g, req).id, now);
           await this.save(g);
           return json({ state: publicView(g, now) });
         }
