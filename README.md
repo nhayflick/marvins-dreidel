@@ -1,0 +1,44 @@
+# Marvin's Dreidel
+
+A 3D dreidel game on a pixel-art Carmel Beach, playable two ways:
+
+- **Online tables:** each game lives at its own link like `/g/taco-moon-42`. Players join with just a handle (no accounts), pick one of six friends (Marvin, Edgar, Jasper, Barney, Pickle, Taco), and take turns whenever they like. 2 to 5 seats. A turn that sits for 12 hours is skipped.
+- **Pass the phone:** the original single-device game, 2 to 4 friends.
+
+Hosted on the Cloudflare Workers free tier at https://play.marvinsdreidel.workers.dev.
+
+## Rules
+
+Everyone starts with 10 gelt. Each night a candle is lit, everyone with gelt puts one in the pot, and each player takes one spin in seat order. Nun: nothing. Gimel: take the pot. Hei: take half, rounded up. Shin: put one in. After the eighth night the most gelt wins (ties share).
+
+Online, a full table starts by itself; any seated player can start early once two are seated. The server rolls every spin, and the client animates the dreidel to land on that letter, so everyone watching sees the same result.
+
+## How it works
+
+- `src/worker.ts`: the Worker. `/api/*` goes to the game API; everything else is static files from `public/` (unknown paths like `/g/<slug>` fall back to `index.html`).
+- One **Durable Object per game** (SQLite-backed, which the free plan supports) holds the state, runs a **12 hour alarm** for idle skips, and pushes updates over **hibernating WebSockets**.
+- `src/game.ts`: pure game rules, unit tested in `test/game.test.ts`.
+- `public/index.html`: the three.js game (three r128 vendored in `public/vendor/`), with the online lobby and sync code in the section marked `Online play`.
+
+### API
+
+| Method | Path | Body | Notes |
+| --- | --- | --- | --- |
+| POST | `/api/games` | `{handle, character, seats}` | Creates a table, returns `{slug, playerId, token, state}` |
+| GET | `/api/games/:slug` | | Public state; send `Authorization: Bearer <token>` to learn your `playerId` |
+| POST | `/api/games/:slug/join` | `{handle, character}` | Returns a seat token |
+| POST | `/api/games/:slug/start` | | Seated players only |
+| POST | `/api/games/:slug/spin` | `{str, dir}` | Your turn only; returns the rolled `face` |
+| GET | `/api/games/:slug/ws` | | WebSocket that pushes `{type:"state"}` on every change |
+
+The seat token is kept in the browser's localStorage, so a player stays seated on that device.
+
+## Develop and deploy
+
+```sh
+npm install
+npm test          # game rules
+npm run dev       # http://localhost:8787
+npx wrangler login
+npm run deploy    # Worker "play" -> play.marvinsdreidel.workers.dev
+```
