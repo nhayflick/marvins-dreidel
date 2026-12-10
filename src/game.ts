@@ -34,6 +34,7 @@ export interface Player {
   skips: number;
   left?: boolean; // gave up their seat mid-game: no more turns, no ante, can't win
   powerUsed?: boolean;
+  armed?: boolean; // power switched on: fires on the first spin where its moment comes
 }
 
 /**
@@ -52,7 +53,8 @@ export const POWERS: Record<CharacterId, { name: string; desc: string }> = {
 export type LogEntry =
   | { t: number; kind: "join"; playerId: string }
   | { t: number; kind: "start" }
-  | { t: number; kind: "night"; night: number; pot: number; first: string; bonus?: Bonus; ante: number }
+  | { t: number; kind: "night"; night: number; pot: number; first: string; bonus?: Bonus; ante: number; order?: string[] }
+  | { t: number; kind: "refill"; pot: number; ante: number } // the pot ran dry, everyone put one in
   | {
       t: number;
       kind: "spin";
@@ -84,7 +86,8 @@ export interface GameState {
   pot: number;
   night: number; // 1..8
   turn: number; // index into players
-  spunTonight?: number; // turns taken (or skipped) so far this night
+  spunTonight?: number; // turns taken (or skipped) so far this night: an index into order
+  order?: number[]; // tonight's spin order (player indices), shuffled at the start of each night
   bonus?: Record<string, Bonus>; // night number -> bonus
   turnStartedAt: number;
   winnerIds: string[];
@@ -199,15 +202,40 @@ function pickBonusNights(): Record<string, Bonus> {
 
 export const bonusOf = (g: GameState): Bonus | undefined => g.bonus?.[g.night];
 
-// A new night: who spins first rotates one seat each night, then everyone antes.
-function startNight(g: GameState, now: number) {
-  const n = g.players.length;
-  g.spunTonight = 0;
-  g.turn = (g.night - 1) % n;
-  while (g.players[g.turn].left) {
-    g.turn = (g.turn + 1) % n;
-    g.spunTonight++;
+// Tonight's spin order: a fresh shuffle of the players still at the table. Tests can swap this out.
+type OrderPicker = (seats: number[], night: number) => number[];
+const shuffle: OrderPicker = (seats) => {
+  const a = [...seats];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = rand(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
   }
+  return a;
+};
+let pickOrder: OrderPicker = shuffle;
+/** For tests only: choose the spin order (null puts the shuffle back). */
+export function setOrderPicker(fn: OrderPicker | null) {
+  pickOrder = fn ?? shuffle;
+}
+
+/** Games saved before shuffled orders existed rotate one seat per night; rebuild that order. */
+function ensureOrder(g: GameState): number[] {
+  if (!g.order) {
+    const n = g.players.length;
+    const first = (g.night - 1) % n;
+    g.order = g.players.map((_, k) => (first + k) % n);
+  }
+  return g.order;
+}
+
+// A new night: a new spin order, then everyone antes.
+function startNight(g: GameState, now: number) {
+  const seats = g.players.map((_, i) => i).filter((i) => !g.players[i].left);
+  const order = pickOrder(seats, g.night);
+  if (order.length !== seats.length || [...order].sort().join() !== [...seats].sort().join()) throw new Error("bad spin order");
+  g.order = order;
+  g.spunTonight = 0;
+  g.turn = order[0];
   const a = bonusOf(g) === "double" ? 2 : 1;
   for (const p of g.players) {
     if (p.left) continue;
@@ -215,7 +243,23 @@ function startNight(g: GameState, now: number) {
     p.gelt -= pay;
     g.pot += pay;
   }
-  log(g, { t: now, kind: "night", night: g.night, pot: g.pot, first: g.players[g.turn].id, bonus: bonusOf(g), ante: a });
+  log(g, {
+    t: now, kind: "night", night: g.night, pot: g.pot, first: g.players[g.turn].id, bonus: bonusOf(g), ante: a,
+    order: order.map((i) => g.players[i].id),
+  });
+}
+
+// When a spin empties the pot, everyone who can puts one back in so there's always something to win.
+function refill(g: GameState, now: number) {
+  let put = 0;
+  for (const p of g.players) {
+    if (p.left || p.gelt < 1) continue;
+    p.gelt -= 1;
+    put++;
+  }
+  if (!put) return;
+  g.pot += put;
+  log(g, { t: now, kind: "refill", pot: g.pot, ante: 1 });
 }
 
 function finish(g: GameState, now: number) {
@@ -226,18 +270,18 @@ function finish(g: GameState, now: number) {
   log(g, { t: now, kind: "end", winnerIds: g.winnerIds });
 }
 
-// Move to the next seat; after the last seat a new night begins (or the game ends after night 8).
+// Move to the next player in tonight's order; after the last one a new night begins (or the game ends after night 8).
 function advance(g: GameState, now: number) {
-  const n = g.players.length;
+  const order = ensureOrder(g);
   for (;;) {
     g.spunTonight = (g.spunTonight ?? 0) + 1;
-    if (g.spunTonight >= n) {
+    if (g.spunTonight >= order.length) {
       if (g.night >= NIGHTS) return finish(g, now);
       g.night++;
       startNight(g, now);
       break;
     }
-    g.turn = (g.turn + 1) % n;
+    g.turn = order[g.spunTonight];
     if (!g.players[g.turn].left) break; // players who left don't get turns
   }
   g.turnStartedAt = now;
@@ -266,6 +310,16 @@ export function leave(g: GameState, playerId: string, now: number) {
   if (g.turn === i) advance(g, now);
 }
 
+/** Switch your power on or off. It stays on until its moment comes, then it's used up. */
+export function arm(g: GameState, playerId: string, on: unknown) {
+  const p = g.players.find((x) => x.id === playerId);
+  if (!p) throw new GameError(403, "You're not seated at this game");
+  if (g.status !== "playing") throw new GameError(409, "The game isn't in progress");
+  if (p.left) throw new GameError(409, "You left this game");
+  if (p.powerUsed) throw new GameError(409, "You already used your power this game");
+  p.armed = on === true;
+}
+
 /** The host ends the table for everyone. Nobody wins. */
 export function end(g: GameState, playerId: string, now: number) {
   if (playerId !== g.hostId) throw new GameError(403, "Only the host can end the game for everyone");
@@ -291,7 +345,7 @@ export function applySpin(
   if (g.status !== "playing") throw new GameError(409, "The game isn't in progress");
   const p = g.players[g.turn];
   if (!p || p.id !== playerId) throw new GameError(409, "It's not your turn");
-  const armed = feel.power === true && !p.powerUsed;
+  const armed = (feel.power === true || p.armed === true) && !p.powerUsed;
   if (feel.power === true && p.powerUsed) throw new GameError(409, "You already used your power this game");
   const ch = p.character;
   let power: CharacterId | undefined;
@@ -331,7 +385,10 @@ export function applySpin(
       stole = { from: top.id, amount: 1, gelt: top.gelt };
     }
   }
-  if (power) p.powerUsed = true;
+  if (power) {
+    p.powerUsed = true;
+    p.armed = false;
+  }
   p.skips = 0;
   // How hard and which way they flicked, so everyone watching sees a similar spin.
   const s = Number(feel.str);
@@ -340,6 +397,7 @@ export function applySpin(
   log(g, { t: now, kind: "spin", playerId: p.id, face, delta: d, pot: g.pot, str, dir, power, again, fetched, stole, night: g.night, gelt: p.gelt, bonus });
   if (again) g.turnStartedAt = now;
   else advance(g, now);
+  if (g.status === "playing" && g.pot === 0) refill(g, now);
 }
 
 /** When the current player's 12 hours run out, or null when no skip is pending. */
@@ -371,6 +429,8 @@ export interface PublicState {
   night: number;
   nights: number;
   turnPlayerId: string | null;
+  order: string[]; // tonight's spin order, as player ids
+  spunTonight: number; // how far through tonight's order we are
   bonus: Record<string, Bonus>;
   turnStartedAt: number;
   turnDeadline: number | null;
@@ -391,6 +451,8 @@ export function publicView(g: GameState, now: number): PublicState {
     night: g.night,
     nights: NIGHTS,
     turnPlayerId: g.status === "playing" ? g.players[g.turn]?.id ?? null : null,
+    order: g.status === "lobby" ? [] : ensureOrder(g).map((i) => g.players[i].id),
+    spunTonight: g.spunTonight ?? 0,
     bonus: g.status === "lobby" ? {} : g.bonus ?? {},
     turnStartedAt: g.turnStartedAt,
     turnDeadline: nextDeadline(g),

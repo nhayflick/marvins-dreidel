@@ -42,7 +42,6 @@ describe("phones going to the background", () => {
     sis.zombie = false;
     await sis.foreground();
     await sis.inSync(api, t.slug, sisId, 8000);
-    expect((await sis.screen()).spin).toContain("Spin for"); // it's Sis's turn now
   });
 
   it("socket closed while hidden: no reconnect storm in the background, reconnects on return", async () => {
@@ -81,8 +80,10 @@ describe("phones going to the background", () => {
 
   it("it becomes my turn while my phone is in the background: the tab title says so when I'm back", async () => {
     const { t, sis, sisId } = await setup();
+    if ((await api.state(t.slug)).turnPlayerId === sisId) await api.spinCurrent(t);
+    await sis.inSync(api, t.slug, sisId);
     await sis.background();
-    await api.spinCurrent(t); // now Sis's turn
+    await api.until(t, sisId); // now Sis's turn
     await sis.foreground();
     await sis.inSync(api, t.slug, sisId);
     expect((await sis.screen()).title).toContain("Your turn");
@@ -91,10 +92,43 @@ describe("phones going to the background", () => {
   it("12 hours pass while backgrounded: the skip shows when I'm back", async () => {
     const { t, sis, sisId } = await setup();
     await sis.freeze();
-    await api.clock(t.slug, 12 * H + 1000); // Nathan skipped, now Sis
+    await api.clock(t.slug, 12 * H + 1000); // whoever was up is skipped
     await sis.thaw();
     await sis.inSync(api, t.slug, sisId);
-    expect((await sis.screen()).msg).toMatch(/Your turn|skipped/);
+    expect((await sis.screen()).msg).toMatch(/skipped/);
+  });
+});
+
+describe("new nights and refills while a phone is away", () => {
+  it("frozen across a new night: the order badges show the new night's order when it's back", async () => {
+    const { t, sis, sisId } = await setup();
+    await sis.freeze();
+    for (let i = 0; i < 3; i++) await api.spinCurrent(t, false, 0);
+    await sis.thaw();
+    const s = await sis.inSync(api, t.slug, sisId, 10000);
+    expect(s.night).toBe(2);
+    const badges = await sis.page.$$eval("#board .pl .ord", (os) => os.map((o) => (o as HTMLElement).hidden ? "" : o.textContent));
+    const want = s.players.map((p: any) => String(s.order.indexOf(p.id) + 1));
+    expect(badges).toEqual(want);
+  });
+  it("a refill that happens while the socket is dead shows up in the totals", async () => {
+    const { t, sis, sisId } = await setup();
+    sis.zombie = true;
+    await sis.background();
+    await api.spinCurrent(t, false, 1); // Gimel empties the pot, everyone puts one back
+    sis.zombie = false;
+    await sis.foreground();
+    const s = await sis.inSync(api, t.slug, sisId, 8000);
+    expect(s.pot).toBe(3);
+  });
+  it("switching a power on while the socket is dead still reaches the server, and the screen agrees", async () => {
+    const { t, sis, sisId } = await setup();
+    sis.zombie = true;
+    await sis.page.click("#pow");
+    await sis.page.waitForFunction(() => document.querySelector("#pow")?.getAttribute("aria-pressed") === "true");
+    sis.zombie = false;
+    expect((await api.state(t.slug)).players.find((p: any) => p.id === sisId).armed).toBe(true);
+    await sis.inSync(api, t.slug, sisId);
   });
 });
 
@@ -148,7 +182,7 @@ describe("network trouble while the app is open", () => {
 
   it("my spin request fails mid-air: the screen recovers and lets me try again", async () => {
     const { t, sis, sisId } = await setup();
-    await api.spinCurrent(t); // Sis's turn
+    await api.until(t, sisId);
     await sis.inSync(api, t.slug, sisId);
     await sis.page.route("**/spin", (r) => r.abort("internetdisconnected"));
     await sis.page.click("#spin");

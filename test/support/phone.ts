@@ -5,7 +5,7 @@ import { expect } from "vitest";
 import type { Api } from "./api";
 
 /** Shrunk timings so watchdogs and polls happen in seconds, and spins animate 4x faster. */
-export const FAST = { stale: 2500, wake: 800, ping: 700, poll: 1500, hold: 400, speed: 4 };
+export const FAST = { stale: 2500, wake: 800, ping: 700, poll: 1500, hold: 400, speed: 4, order: 600 };
 
 export function launch(): Promise<Browser> {
   return chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"] });

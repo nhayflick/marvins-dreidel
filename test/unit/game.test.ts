@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { IDLE_SKIP_MS, applyIdleSkips, applySpin, end, join, leave, newGame, publicView, start, GameError } from "../../src/game";
+import { setOrderPicker } from "../../src/game";
+import { afterAll as _afterAll, beforeAll as _beforeAll } from "vitest";
+// These tests were written for a fixed order: first spinner moves one seat each night.
+_beforeAll(() => setOrderPicker((seats, night) => seats.map((_, k) => seats[(k + night - 1) % seats.length])));
+_afterAll(() => setOrderPicker(null));
 
 const H = 3600_000;
 const host = { id: "a", token: "ta", handle: "Nathan", character: "marvin" };
@@ -48,8 +53,9 @@ describe("spinning", () => {
     expect(g.night).toBe(2);
     expect(g.pot).toBe(1 + 1 + 2);
     expect(g.players[g.turn].id).toBe("p1"); // night 2: p1 spins first
-    applySpin(g, "p1", 1, 3); // gimel takes all 4
-    expect(g.pot).toBe(0);
+    applySpin(g, "p1", 1, 3); // gimel takes all 4, then the empty pot is refilled
+    expect(g.pot).toBe(2);
+    expect(g.log.at(-1)!.kind).toBe("refill");
     applySpin(g, "a", 0, 4); // nun
     expect(g.night).toBe(3);
   });
@@ -97,7 +103,7 @@ describe("leaving and ending", () => {
     applySpin(g, "p2", 0, 3); // night 2: a doesn't ante
     expect(g.night).toBe(2);
     expect(g.players[0].gelt).toBe(9);
-    expect(g.players[g.turn].id).toBe("p1");
+    expect(g.players[g.turn].id).toBe("p2"); // night 2's order is among the two still playing
   });
   it("finishes when only one player is left", () => {
     const g = table(2);
@@ -149,8 +155,9 @@ describe("rotation and bonus nights", () => {
     applySpin(g, "p1", 0, 2);
     const who = spinner(g);
     applySpin(g, who, 2, 3);
-    expect(g.pot).toBe(0);
-    expect(g.players.find((p) => p.id === who)!.gelt).toBe(8 + 4);
+    expect((g.log.filter((e) => e.kind === "spin").pop() as any).pot).toBe(0); // took it all
+    expect(g.pot).toBe(2); // refilled
+    expect(g.players.find((p) => p.id === who)!.gelt).toBe(8 + 4 - 1);
   });
 });
 
@@ -194,12 +201,12 @@ describe("friend powers", () => {
   });
   it("Pickle takes 1 from the leader", () => {
     const g = five();
-    applySpin(g, "a", 1, 1); // a takes pot: 14
+    applySpin(g, "a", 1, 1); // a takes pot: 14, then the refill: a 13, everyone else 8
     for (const id of ["p1", "p2", "p3"]) applySpin(g, id, 0, 2);
     applySpin(g, "p4", 0, 3, { power: true });
-    // a 14 -> 13 (stolen), pickle 9 -> 10; then night 2's ante takes 1 from each
-    expect(g.players[0].gelt).toBe(12);
-    expect(g.players[4].gelt).toBe(9);
+    // a 13 -> 12 (stolen), pickle 8 -> 9; then night 2's ante takes 1 from each
+    expect(g.players[0].gelt).toBe(11);
+    expect(g.players[4].gelt).toBe(8);
     const spin = g.log.filter((e) => e.kind === "spin").pop() as any;
     expect(spin.stole).toBeTruthy();
   });
@@ -208,8 +215,9 @@ describe("friend powers", () => {
     join(g, { id: "b", token: "tb", handle: "B", character: "edgar", now: 0 });
     g.bonus = {};
     applySpin(g, "a", 2, 1, { power: true });
-    expect(g.pot).toBe(0);
-    expect(g.players[0].gelt).toBe(11);
+    expect((g.log.filter((e) => e.kind === "spin").pop() as any).pot).toBe(0);
+    expect(g.pot).toBe(2); // refilled
+    expect(g.players[0].gelt).toBe(10);
   });
 });
 

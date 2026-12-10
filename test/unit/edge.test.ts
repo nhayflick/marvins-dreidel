@@ -5,6 +5,11 @@ import {
   applyIdleSkips, applySpin, bonusOf, cleanCharacter, cleanHandle, end, join, leave, newGame, nextDeadline,
   publicView, randomFace, start, GameError, type GameState, type Face,
 } from "../../src/game";
+import { setOrderPicker } from "../../src/game";
+import { afterAll as _afterAll, beforeAll as _beforeAll } from "vitest";
+// These tests were written for a fixed order: first spinner moves one seat each night.
+_beforeAll(() => setOrderPicker((seats, night) => seats.map((_, k) => seats[(k + night - 1) % seats.length])));
+_afterAll(() => setOrderPicker(null));
 import { SLUG_RE, newSlug, newToken } from "../../src/slug";
 
 const host = (character = "marvin") => ({ id: "a", token: "ta", handle: "Nathan", character });
@@ -173,20 +178,52 @@ describe("turns", () => {
 });
 
 describe("the faces", () => {
-  it("Gimel on an empty pot gives nothing", () => {
+  it("Gimel on an empty pot gives nothing (only possible when nobody can refill it)", () => {
+    const g = table(["marvin", "edgar", "jasper"]);
+    g.players[1].gelt = 0;
+    g.players[2].gelt = 0;
+    spin(g, 1); // a takes the pot, then refills it alone
+    expect(g.pot).toBe(1);
+    spin(g, 1); // p1 takes that 1; now a and p1 can refill
+    expect(g.pot).toBe(2);
+    g.players[0].gelt = 0;
+    g.players[1].gelt = 0;
+    g.pot = 0;
+    spin(g, 1); // p2: empty pot, nobody can refill
+    expect(lastSpin(g).delta).toBe(0);
+  });
+  it("the refill: everyone who still has gelt puts one in, players who left don't", () => {
+    const g = table(["marvin", "edgar", "jasper", "barney"]);
+    leave(g, "p3", 0);
+    g.players[2].gelt = 0;
+    spin(g, 1); // a takes 4
+    const r = g.log.at(-1) as any;
+    expect(r.kind).toBe("refill");
+    expect(g.pot).toBe(2); // a and p1
+    expect(g.players.map((p) => p.gelt)).toEqual([9 + 4 - 1, 8, 0, 9]);
+  });
+  it("no refill when the night's last spin empties the pot: the new night's ante fills it", () => {
     const g = table(["marvin", "edgar"]);
-    spin(g, 1);
-    spin(g, 1); // pot already empty... night 2 ante refills it
-    const s = g.log.filter((e) => e.kind === "spin")[1] as any;
-    expect(s.delta).toBe(0);
+    spin(g, 0);
+    spin(g, 1); // last spin of night 1 takes the pot
+    expect(g.log.filter((e) => e.kind === "refill")).toHaveLength(0);
+    expect(g.pot).toBe(2);
+  });
+  it("Marvin's spin-again on an emptied pot: refilled before he spins again", () => {
+    const g = table(["marvin", "edgar"]);
+    g.pot = 0;
+    g.players[1].gelt += 2;
+    spin(g, 0, true); // pot was empty... nun, again
+    expect(g.pot).toBe(2);
   });
   it("Hei rounds up, and on a pot of 1 takes it", () => {
     const g = table(["marvin", "edgar", "jasper"]);
     spin(g, 2); // pot 3 -> takes 2
     expect(lastSpin(g).delta).toBe(2);
-    spin(g, 2); // pot 1 -> takes 1
+    spin(g, 2); // pot 1 -> takes 1, then everyone refills
     expect(lastSpin(g).delta).toBe(1);
-    expect(g.pot).toBe(0);
+    expect(lastSpin(g).pot).toBe(0);
+    expect(g.pot).toBe(3);
   });
   it("Shin with no gelt pays nothing and the player still gets turns", () => {
     const g = table(["marvin", "edgar"]);
@@ -210,7 +247,8 @@ describe("the faces", () => {
     const g = table(["marvin", "edgar"]);
     g.bonus = { 1: "wild" };
     spin(g, 2);
-    expect(g.pot).toBe(0);
+    expect(lastSpin(g).pot).toBe(0);
+    expect(lastSpin(g).delta).toBe(2);
     expect(bonusOf(g)).toBe("wild");
   });
   it("double night: Shin pays 2, but only what the player has", () => {
@@ -253,7 +291,8 @@ describe("powers, every corner", () => {
     spin(g, 1, true); // pot 3: fetch 2, then Gimel takes 1
     expect(lastSpin(g).fetched).toBe(2);
     expect(lastSpin(g).delta).toBe(1);
-    expect(g.players[0].gelt).toBe(12);
+    expect(lastSpin(g).gelt).toBe(12);
+    expect(g.players[0].gelt).toBe(11); // after the refill
   });
   it("Edgar's power only fires on Shin", () => {
     const g = table(["edgar", "marvin"]);
@@ -334,7 +373,7 @@ describe("powers, every corner", () => {
     const g = table(["taco", "edgar"]);
     g.bonus = { 1: "wild" };
     spin(g, 2, true);
-    expect(g.pot).toBe(0);
+    expect(lastSpin(g).pot).toBe(0);
   });
   it("powers never create or destroy gelt", () => {
     for (const c of CHARACTERS) {

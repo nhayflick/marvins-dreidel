@@ -146,17 +146,20 @@ describe("joining", () => {
 describe("spinning", () => {
   it("the server rolls, the face is 0-3, and the turn passes", async () => {
     const t = await api.table(3);
+    const order = (await api.state(t.slug)).order;
     const r = await api.spinCurrent(t);
     expect([0, 1, 2, 3]).toContain(r.face);
-    expect(r.state.turnPlayerId).toBe(t.seats[1].playerId);
+    expect(r.state.turnPlayerId).toBe(order[1]);
   });
   it("out-of-turn spins are refused", async () => {
     const t = await api.table(3);
-    expect((await api.raw(`/${t.slug}/spin`, { body: {}, token: t.seats[1].token })).status).toBe(409);
+    const s = await api.state(t.slug);
+    for (const seat of t.seats.filter((x) => x.playerId !== s.turnPlayerId))
+      expect((await api.raw(`/${t.slug}/spin`, { body: {}, token: seat.token })).status).toBe(409);
   });
   it("a double tap (two spins at once) only spins once", async () => {
     const t = await api.table(3);
-    const tok = t.seats[0].token;
+    const tok = t.byId[(await api.state(t.slug)).turnPlayerId].token;
     const rs = await Promise.all([1, 2, 3].map(() => api.raw(`/${t.slug}/spin`, { body: {}, token: tok })));
     expect(rs.filter((r) => r.status === 200)).toHaveLength(1);
     const s = await api.state(t.slug);
@@ -186,11 +189,14 @@ describe("spinning", () => {
   });
   it("using a power twice is refused", async () => {
     const t = await api.table(2, ["jasper", "pickle"]);
-    await api.spinCurrent(t, true);
-    await api.spinCurrent(t);
-    // night 2: pickle first, then jasper
-    await api.spinCurrent(t);
-    const r = await api.raw(`/${t.slug}/spin`, { body: { power: true }, token: t.seats[0].token });
+    const jasper = t.seats[0];
+    const toJasper = async () => {
+      while ((await api.state(t.slug)).turnPlayerId !== jasper.playerId) await api.spinCurrent(t);
+    };
+    await toJasper();
+    await api.ok(`/${t.slug}/spin`, { body: { power: true }, token: jasper.token }); // Fetch! fires
+    await toJasper();
+    const r = await api.raw(`/${t.slug}/spin`, { body: { power: true }, token: jasper.token });
     expect(r.status).toBe(409);
   });
   it("a whole game to the end keeps every gelt, and names winners", async () => {
@@ -209,6 +215,48 @@ describe("spinning", () => {
     const mx = Math.max(...s.players.map((p: any) => p.gelt));
     for (const id of s.winnerIds) expect(s.players.find((p: any) => p.id === id).gelt).toBe(mx);
     expect((await api.raw(`/${t.slug}/spin`, { body: {}, token: t.seats[0].token })).status).toBe(409);
+  });
+});
+
+describe("playtest rules over the API", () => {
+  it("each night has a new order everyone can see; spins follow it", async () => {
+    const t = await api.table(4);
+    for (let night = 1; night <= 2; night++) {
+      const s = await api.state(t.slug);
+      expect([...s.order].sort()).toEqual(t.seats.map((x) => x.playerId).sort());
+      for (const id of s.order) {
+        expect((await api.state(t.slug)).turnPlayerId).toBe(id);
+        await api.spinCurrent(t);
+      }
+    }
+  });
+  it("arming over the API: off-turn, persists across spins, refused after use", async () => {
+    const t = await api.table(2, ["jasper", "pickle"]);
+    const jasper = t.seats[0];
+    const r = await api.ok(`/${t.slug}/arm`, { body: { on: true }, token: jasper.token });
+    expect(r.state.players[0].armed).toBe(true);
+    while ((await api.state(t.slug)).turnPlayerId !== jasper.playerId) await api.spinCurrent(t);
+    const sp = await api.spinCurrent(t);
+    const e = sp.state.log.filter((x: any) => x.kind === "spin").pop();
+    expect(e.power).toBe("jasper");
+    expect((await api.raw(`/${t.slug}/arm`, { body: { on: true }, token: jasper.token })).status).toBe(409);
+    expect((await api.raw(`/${t.slug}/arm`, { body: { on: true } })).status).toBe(401);
+  });
+  it("an emptied pot is refilled in the same update watchers receive", async () => {
+    const t = await api.table(3);
+    const l = await listen(t.slug);
+    for (let i = 0; i < 24; i++) {
+      const s = await api.state(t.slug);
+      if (s.status !== "playing") break;
+      await api.spinCurrent(t);
+    }
+    const final = await api.state(t.slug);
+    await l.until((x) => x.seq === final.seq, 8000);
+    for (const st of l.states) if (st.status === "playing" && st.log.at(-1)?.kind === "spin") {
+      const e = st.log.at(-1);
+      if (e.pot === 0 && st.players.some((p: any) => p.gelt > 0)) throw new Error("a state was broadcast with an empty pot and no refill");
+    }
+    l.close();
   });
 });
 
@@ -271,19 +319,21 @@ describe("websockets", () => {
 describe("12 hour skips (test clock)", () => {
   it("a quiet player is skipped after 12 hours and watchers hear about it", async () => {
     const t = await api.table(3);
+    const order = (await api.state(t.slug)).order;
     const l = await listen(t.slug);
     await api.clock(t.slug, 11 * H);
-    expect((await api.state(t.slug)).turnPlayerId).toBe(t.seats[0].playerId);
+    expect((await api.state(t.slug)).turnPlayerId).toBe(order[0]);
     await api.clock(t.slug, 1 * H + 1000);
     const s = await l.until((x) => x.log.some((e: any) => e.kind === "skip"));
-    expect(s.turnPlayerId).toBe(t.seats[1].playerId);
+    expect(s.turnPlayerId).toBe(order[1]);
     l.close();
   });
   it("skips chain: 25 quiet hours skip two players", async () => {
     const t = await api.table(3);
+    const order = (await api.state(t.slug)).order;
     const s = await api.clock(t.slug, 25 * H);
-    expect(s.log.filter((e: any) => e.kind === "skip")).toHaveLength(2);
-    expect(s.turnPlayerId).toBe(t.seats[2].playerId);
+    expect(s.log.filter((e: any) => e.kind === "skip").map((e: any) => e.playerId)).toEqual(order.slice(0, 2));
+    expect(s.turnPlayerId).toBe(order[2]);
   });
   it("reading the state repeatedly never double-skips", async () => {
     const t = await api.table(2);
@@ -316,12 +366,14 @@ describe("12 hour skips (test clock)", () => {
 describe("leaving and ending", () => {
   it("guest leaves mid-game on their turn: the turn passes and they're dimmed", async () => {
     const t = await api.table(3);
+    const order = (await api.state(t.slug)).order;
     await api.spinCurrent(t);
-    await api.ok(`/${t.slug}/leave`, { body: {}, token: t.seats[1].token });
+    const leaver = t.byId[order[1]];
+    await api.ok(`/${t.slug}/leave`, { body: {}, token: leaver.token });
     const s = await api.state(t.slug);
-    expect(s.players[1].left).toBe(true);
-    expect(s.turnPlayerId).toBe(t.seats[2].playerId);
-    expect((await api.raw(`/${t.slug}/spin`, { body: {}, token: t.seats[1].token })).status).toBe(409);
+    expect(s.players.find((p: any) => p.id === leaver.playerId).left).toBe(true);
+    expect(s.turnPlayerId).toBe(order[2]);
+    expect((await api.raw(`/${t.slug}/spin`, { body: {}, token: leaver.token })).status).toBe(409);
   });
   it("down to one player finishes the game", async () => {
     const t = await api.table(2);
@@ -356,5 +408,15 @@ describe("persistence", () => {
     const b = await api.state(t.slug);
     expect(b.seq).toBe(a.seq);
     expect(b.players).toEqual(a.players);
+  });
+});
+
+describe("test-only forced faces", () => {
+  it("the local test server honours testFace; the refill follows a Gimel", async () => {
+    const t = await api.table(3);
+    const r = await api.spinCurrent(t, false, 1);
+    expect(r.face).toBe(1);
+    expect(r.state.log.at(-1).kind).toBe("refill");
+    expect(r.state.pot).toBe(3);
   });
 });

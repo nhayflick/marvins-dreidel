@@ -61,11 +61,21 @@ export class Api {
   }
 
   /** The player whose turn it is spins. */
-  async spinCurrent(t: { slug: string; byId: Record<string, Seat> }, power = false) {
+  async spinCurrent(t: { slug: string; byId: Record<string, Seat> }, power = false, face?: Face) {
     const s = await this.state(t.slug);
     const seat = t.byId[s.turnPlayerId];
     const used = s.players.find((p: any) => p.id === s.turnPlayerId)?.powerUsed;
-    return this.ok(`/${t.slug}/spin`, { body: { str: 0.5, dir: 1, power: power && !used }, token: seat.token });
+    return this.ok(`/${t.slug}/spin`, { body: { str: 0.5, dir: 1, power: power && !used, testFace: face }, token: seat.token });
+  }
+
+  /** Spin until it's this player's turn (others land on a Nun). */
+  async until(t: { slug: string; byId: Record<string, Seat> }, playerId: string) {
+    for (let i = 0; i < 20; i++) {
+      const s = await this.state(t.slug);
+      if (s.turnPlayerId === playerId || s.status !== "playing") return s;
+      await this.spinCurrent(t, false, 0);
+    }
+    throw new Error("never became " + playerId + "'s turn");
   }
 
   clock(slug: string, advanceMs: number) {

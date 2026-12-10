@@ -13,9 +13,10 @@ Everyone starts with 10 gelt. Each night a candle is lit, everyone with gelt put
 
 Online extras:
 
-- Who spins first moves one seat each night.
+- The spin order is shuffled at the start of every night (shown on every phone).
+- When a spin empties the pot mid-night, everyone with gelt puts 1 back in.
 - Two bonus nights, picked at random from nights 2 to 8: Double gelt (ante 2, Shin pays 2) or Wild Gimel (Hei takes the whole pot).
-- Each friend has one power per game. The player arms it before a spin (`power: true` on `/spin`); it fires only if its condition is met, otherwise it stays saved.
+- Each friend has one power per game. The player switches it on any time (`POST /arm {on}`); it stays on until its condition is met on one of their spins, then it's used up.
   Marvin, Puppy eyes: a Nun spins again. Edgar, Meant to do that: a Shin pays nothing. Jasper, Fetch!: takes 2 from the pot before the roll. Barney, Wise old owl: a Nun or Shin doesn't count, spin again. Pickle, It will pay: takes 1 from the leader after the spin. Taco, Second helping: a Hei takes the whole pot.
 
 Online, a full table starts by itself; any seated player can start early once two are seated. The server rolls every spin, and the client animates the dreidel to land on that letter, so everyone watching sees the same result.
@@ -36,6 +37,7 @@ Online, a full table starts by itself; any seated player can start early once tw
 | POST | `/api/games/:slug/join` | `{handle, character}` | Returns a seat token |
 | POST | `/api/games/:slug/start` | | Seated players only |
 | POST | `/api/games/:slug/spin` | `{str, dir}` | Your turn only; returns the rolled `face` |
+| POST | `/api/games/:slug/arm` | `{on}` | Switch your power on or off (any time while playing) |
 | GET | `/api/games/:slug/ws` | | WebSocket that pushes `{type:"state"}` on every change |
 
 The seat token is kept in the browser's localStorage, so a player stays seated on that device.

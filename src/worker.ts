@@ -2,8 +2,10 @@ import { DurableObject } from "cloudflare:workers";
 import {
   GameError,
   GameState,
+  type Face,
   applyIdleSkips,
   applySpin,
+  arm,
   end,
   join,
   leave,
@@ -161,6 +163,13 @@ export class Game extends DurableObject<Env> {
           await this.save(g);
           return json({ state: publicView(g, now) });
         }
+        case "arm": {
+          if (req.method !== "POST") break;
+          const b = await body(req);
+          arm(g, this.me(g, req).id, b.on);
+          await this.save(g);
+          return json({ state: publicView(g, now) });
+        }
         case "end": {
           if (req.method !== "POST") break;
           end(g, this.me(g, req).id, now);
@@ -170,7 +179,9 @@ export class Game extends DurableObject<Env> {
         case "spin": {
           if (req.method !== "POST") break;
           const b = await body(req);
-          const face = randomFace(); // the server rolls; clients only animate the result
+          // the server rolls; clients only animate the result (the local test server may pick the face)
+          const forced = this.env.TEST_HOOKS === "1" ? Number(b.testFace) : NaN;
+          const face = (forced >= 0 && forced <= 3 && Number.isInteger(forced) ? forced : randomFace()) as Face;
           applySpin(g, this.me(g, req).id, face, now, { str: b.str, dir: b.dir, power: b.power });
           await this.save(g);
           return json({ face, state: publicView(g, now) });

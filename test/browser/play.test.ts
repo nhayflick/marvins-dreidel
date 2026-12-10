@@ -118,15 +118,17 @@ describe("spinning together", () => {
 
   it("the same player on two devices: both stay right, only one spin counts", async () => {
     const { t, ps, pairs } = await seated(2);
-    const twin = await open(`/g/${t.slug}`, { slug: t.slug, token: t.seats[0].token, label: "twin" });
-    await twin.inSync(api, t.slug, t.seats[0].playerId);
+    const curId = (await api.state(t.slug)).turnPlayerId;
+    const i = t.seats.findIndex((x) => x.playerId === curId);
+    const twin = await open(`/g/${t.slug}`, { slug: t.slug, token: t.seats[i].token, label: "twin" });
+    await twin.inSync(api, t.slug, curId);
     const tap = () => (document.querySelector("#spin") as HTMLButtonElement).click();
-    await Promise.all([ps[0].page.evaluate(tap), twin.page.evaluate(tap)]);
-    await allInSync([...pairs, [twin, t.seats[0].playerId]], api, t.slug, 20000);
+    await Promise.all([ps[i].page.evaluate(tap), twin.page.evaluate(tap)]);
+    await allInSync([...pairs, [twin, curId]], api, t.slug, 20000);
     const s = await api.state(t.slug);
     expect(s.log.filter((e: any) => e.kind === "spin")).toHaveLength(1);
     twin.errors = twin.errors.filter((e) => !/409|not your turn/i.test(e));
-    ps[0].errors = ps[0].errors.filter((e) => !/409|not your turn/i.test(e));
+    ps[i].errors = ps[i].errors.filter((e) => !/409|not your turn/i.test(e));
   });
 
   it("a whole game to the finish: every phone shows the same winner, by player name", async () => {
@@ -145,34 +147,105 @@ describe("spinning together", () => {
   });
 });
 
+describe("each night's order, the scoreboard and refills", () => {
+  it("every phone shows the order screen at the start of a night, in the server's order", async () => {
+    const { t, ps, pairs } = await seated(3);
+    for (let i = 0; i < 3; i++) await api.spinCurrent(t, false, 0);
+    const s = await api.state(t.slug);
+    expect(s.night).toBe(2);
+    const handles = s.order.map((id: string) => s.players.find((p: any) => p.id === id).handle);
+    for (const p of ps) {
+      await p.page.waitForFunction(() => /Night 2/.test(document.querySelector("#ordH")?.textContent || ""), null, { timeout: 20000 });
+      const shown = await p.page.$$eval("#ordL li", (xs) => xs.map((x) => x.querySelector("span:nth-of-type(2)")?.textContent));
+      expect(shown).toEqual(handles);
+    }
+    await allInSync(pairs, api, t.slug, 20000);
+  });
+
+  it("the scoreboard shows names, a YOU marker on my own tile only, and order numbers", async () => {
+    const { t, ps, pairs } = await seated(3);
+    await allInSync(pairs, api, t.slug);
+    const s = await api.state(t.slug);
+    for (const [k, p] of ps.entries()) {
+      expect((await p.screen()).names).toEqual(t.seats.map((x) => x.handle));
+      const visible = await p.page.$$eval("#board .pl .nm", (ns) => ns.map((n) => getComputedStyle(n).display !== "none"));
+      expect(visible.every(Boolean)).toBe(true); // names show on a phone-sized screen
+      const you = await p.page.$$eval("#board .pl", (pls) => pls.map((x) => !!x.querySelector(".you")));
+      expect(you).toEqual(t.seats.map((_, i) => i === k));
+      const ord = await p.page.$$eval("#board .pl .ord", (os) => os.map((o) => o.textContent));
+      expect(ord).toEqual(s.players.map((x: any) => String(s.order.indexOf(x.id) + 1)));
+    }
+    const t5 = await api.table(5); // five tiles fit a 390px wide phone
+    const p5 = await open(`/g/${t5.slug}`, { slug: t5.slug, token: t5.seats[2].token, label: "five" });
+    await p5.inSync(api, t5.slug, t5.seats[2].playerId);
+    const right = await p5.page.$$eval("#board .pl", (pls) => Math.max(...pls.map((x) => x.getBoundingClientRect().right)));
+    expect(right).toBeLessThanOrEqual(390);
+  });
+
+  it("a Gimel empties the pot: every phone shows the refill and the same totals", async () => {
+    const { t, ps, pairs } = await seated(3);
+    await api.spinCurrent(t, false, 1);
+    for (const p of ps) await p.page.waitForFunction(() => /pot ran dry/i.test(document.querySelector("#bnT")?.textContent || ""), null, { timeout: 20000 });
+    await allInSync(pairs, api, t.slug, 20000);
+    expect((await api.state(t.slug)).pot).toBe(3);
+  });
+});
+
 describe("powers, bonus nights and nudges on screen", () => {
-  it("arming and firing a power: button, banner on the other phone, and totals", async () => {
+  it("switching a power on: the button, a star on the scoreboard for everyone, it fires later, banner on the other phone", async () => {
     const { t, ps, pairs } = await seated(2, ["jasper", "pickle"]);
     const [me, sis] = ps;
+    const jasperId = t.seats[0].playerId;
+    if ((await api.state(t.slug)).turnPlayerId === jasperId) await api.spinCurrent(t, false, 0); // switch it on off-turn
+    await allInSync(pairs, api, t.slug);
     await me.page.waitForSelector("#pow:not([hidden])");
     expect(await me.page.textContent("#pow")).toContain("Fetch!");
-    expect(await sis.page.isHidden("#pow")).toBe(true); // not her turn
     await me.page.click("#pow");
-    expect(await me.page.getAttribute("#pow", "aria-pressed")).toBe("true");
+    await me.page.waitForFunction(() => document.querySelector("#pow")?.getAttribute("aria-pressed") === "true");
+    expect((await api.state(t.slug)).players[0].armed).toBe(true);
+    await sis.page.waitForSelector("#pl-jasper .arm:not([hidden])"); // Sis sees Jasper's star
+    await me.page.reload(); // it stays on across a reload
+    await me.page.waitForFunction(() => document.querySelector("#pow")?.getAttribute("aria-pressed") === "true");
+    await api.until(t, jasperId);
+    await allInSync(pairs, api, t.slug, 20000);
     await me.page.click("#spin");
     await sis.page.waitForFunction(() => /Fetch!/.test(document.querySelector("#bnT")?.textContent || ""), null, { timeout: 20000 });
     await allInSync(pairs, api, t.slug, 20000);
     const s = await api.state(t.slug);
     expect(s.players[0].powerUsed).toBe(true);
-    // Jasper's next turn: no power button
-    await api.spinCurrent(t);
-    await api.spinCurrent(t); // night 2: Sis first, then Jasper
-    await allInSync(pairs, api, t.slug, 20000);
+    expect(s.players[0].armed).toBe(false);
     expect(await me.page.isHidden("#pow")).toBe(true);
+    expect(await sis.page.isHidden("#pl-jasper .arm")).toBe(true);
   });
 
-  it("toggling the power off before spinning doesn't use it", async () => {
+  it("switching it off again before it fires keeps it saved", async () => {
     const { t, ps, pairs } = await seated(2, ["jasper", "pickle"]);
-    await ps[0].page.click("#pow");
-    await ps[0].page.click("#pow");
-    await ps[0].page.click("#spin");
+    const pow = ps[0].page.locator("#pow");
+    await pow.click();
+    await ps[0].page.waitForFunction(() => document.querySelector("#pow")?.getAttribute("aria-pressed") === "true");
+    await pow.click();
+    await ps[0].page.waitForFunction(() => document.querySelector("#pow")?.getAttribute("aria-pressed") === "false");
+    await api.until(t, t.seats[0].playerId);
+    await api.spinCurrent(t, false, 0);
     await allInSync(pairs, api, t.slug, 20000);
     expect((await api.state(t.slug)).players[0].powerUsed).toBeFalsy();
+  });
+
+  it("night 8: the button and the order screen remind players with unused powers", async () => {
+    const { t, ps, pairs } = await seated(2, ["marvin", "edgar"]);
+    while ((await api.state(t.slug)).night < 8) await api.spinCurrent(t, false, 0);
+    await ps[0].page.waitForFunction(() => /Last night for powers/.test(document.querySelector("#ordP")?.textContent || ""), null, { timeout: 20000 });
+    await allInSync(pairs, api, t.slug, 20000);
+    expect(await ps[0].page.textContent("#pow")).toContain("Last night");
+  });
+
+  it("the friend picker shows each friend's power", async () => {
+    const h = await api.create("Nathan", "marvin", 3);
+    const guest = await open(`/g/${h.slug}`, { label: "guest" });
+    await guest.page.waitForSelector('.fpb[data-id="taco"] .pw');
+    expect(await guest.page.textContent('.fpb[data-id="taco"] .pw')).toContain("Second helping");
+    await guest.page.click('.fpb[data-id="barney"]');
+    expect(await guest.page.textContent("#fpDesc")).toContain("Wise old owl");
   });
 
   it("a bonus night shows its banner and the star in the night label on every phone", async () => {
@@ -189,11 +262,15 @@ describe("powers, bonus nights and nudges on screen", () => {
     for (const p of ps) expect(await p.page.isHidden("#nudge")).toBe(true);
     await api.clock(t.slug, 31 * 60_000);
     for (const p of ps) await p.page.reload();
-    await ps[1].page.waitForSelector("#nudge:not([hidden])", { timeout: 70000 });
-    const href = await ps[1].page.getAttribute("#nudge", "href");
+    const curId = (await api.state(t.slug)).turnPlayerId;
+    const ci = t.seats.findIndex((x) => x.playerId === curId);
+    const other = ps[(ci + 1) % 3];
+    await other.page.waitForSelector("#nudge:not([hidden])", { timeout: 70000 });
+    const href = await other.page.getAttribute("#nudge", "href");
     expect(href).toMatch(/^sms:/);
     expect(decodeURIComponent(href!)).toContain(`/g/${t.slug}`);
-    expect(await ps[0].page.isHidden("#nudge")).toBe(true);
+    expect(decodeURIComponent(href!)).toContain(t.seats[ci].handle);
+    expect(await ps[ci].page.isHidden("#nudge")).toBe(true);
   });
 
   it("the skip warning appears only in the last 4 hours", async () => {

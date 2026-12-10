@@ -179,6 +179,33 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
 .pow[hidden]{display:none}
 @keyframes powGlow{50%{box-shadow:0 3px 0 #b8860b,0 0 0 6px rgba(255,201,60,.45)}}
 @media (prefers-reduced-motion:reduce){.pow[aria-pressed=true]{animation:none}}
+.pow.last:not([aria-pressed=true]){animation:powGlow 1s ease-in-out infinite;border-color:var(--coral)}
+/* scoreboard: names, a you marker and tonight's spin order */
+.pl .ord{position:absolute;left:-6px;bottom:-7px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--plum);border:1.5px solid var(--line);font:700 11px/15px Rubik,sans-serif;color:var(--ink);text-align:center}
+.pl .ord.done{opacity:.45}.pl.on .ord{background:var(--coral);color:#fff;border-color:#fff}
+.pl .you{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);padding:0 5px;border-radius:6px;background:var(--gold);color:#3d2a00;font:700 10px/14px Rubik,sans-serif;letter-spacing:.06em}
+.pl.me{border-color:var(--gold)}
+.pl .arm{position:absolute;right:-5px;bottom:-7px;font-size:13px;color:var(--gold);text-shadow:0 1px 0 #000}
+/* the order picker shown at the start of each night */
+.order{position:fixed;inset:0;display:grid;place-items:center;z-index:30;pointer-events:none;opacity:0;transition:opacity .25s}
+.order.on{opacity:1}
+.order .oc{width:min(92vw,360px);padding:16px 16px 18px;border-radius:16px;background:rgba(20,16,42,.94);border:2px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.5);text-align:center}
+.order h2{margin:0;font:700 26px/1.1 "Pixelify Sans",Rubik,sans-serif;color:var(--gold)}
+.order p{margin:6px 0 10px;color:var(--ink);font:500 15px/1.3 Rubik,sans-serif}
+.order ol{position:relative;list-style:none;margin:0 auto;padding:0;width:100%}
+.order li{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;height:48px;padding:0 10px;border-radius:10px;background:#231c47;border:2px solid var(--line);color:var(--ink);font:600 17px Rubik,sans-serif;transition:transform .2s ease-in-out}
+.order li.me{border-color:var(--gold)}
+.order li img{width:36px;height:36px;image-rendering:pixelated}
+.order li .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--plum);color:var(--gold);font:700 15px Rubik,sans-serif;opacity:0;transform:scale(.3);transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
+.order.done li .n{opacity:1;transform:scale(1)}
+.order li small{margin-left:auto;color:var(--muted);font:500 12px Rubik,sans-serif}
+.order .bn{color:var(--gold);font-weight:700}
+.fpb .pw{font-size:11px;color:var(--gold);line-height:1.1}
+.fpdesc{min-height:2.6em;margin:6px 0 0;font:500 14px/1.3 Rubik,sans-serif;color:var(--ink)}
+@media(max-width:600px){.board .pl{display:grid;grid-template-columns:auto auto;grid-template-areas:"av g" "nm nm";column-gap:4px;row-gap:1px;padding:3px 6px 6px 3px}
+  .board .pl .av{grid-area:av;width:30px;height:30px}.board .pl b{grid-area:g;align-self:center}
+  .board .pl .nm{grid-area:nm;display:block;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:1.15;text-align:center}
+  .board .pl.me .nm{color:var(--gold)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -197,6 +224,7 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
   </header>
   <div class="toast" id="toast" role="status" aria-live="polite"><div class="pic"><img id="tI" alt=""><i id="tG" lang="he"></i></div><div><b id="tT"></b><span id="tD"></span></div></div>
   <div class="banner" id="banner" role="status" aria-live="polite"><b id="bnT"></b><span id="bnD"></span></div>
+  <div class="order" id="order" role="status" aria-live="polite"><div class="oc"><h2 id="ordH"></h2><p id="ordP"></p><ol id="ordL"></ol></div></div>
   <footer class="dock">
     <a class="nudge" id="nudge" hidden></a>
     <button type="button" class="pow" id="pow" aria-pressed="false" hidden></button>
@@ -211,7 +239,7 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
     <p>Everyone starts with 10 gelt. Each night a candle is lit, everyone puts one gelt in the pot, and each friend takes one spin. After the eighth night, whoever has the most gelt wins.</p>
     <p>Whichever letter lands face up:</p>
     <div class="rules" id="rulesList"></div>
-    <p>Online extras: who spins first moves one seat each night. Two surprise bonus nights (never the first) bring Double gelt or a Wild Gimel. And each friend has one power per game. Tap the ★ button before your spin to arm it; it fires only if its moment comes, otherwise it stays saved.</p>
+    <p>Online extras: the spin order is shuffled at the start of every night. When a spin empties the pot, everyone with gelt puts one back in. Two surprise bonus nights (never the first) bring Double gelt or a Wild Gimel. And each friend has one power per game: switch it on with the ★ button any time, and it stays on until its moment comes.</p>
     <div class="rules pw" id="powList"></div>
     <p>The letters still stand for <i>Nes Gadol Haya Sham</i>: a great miracle happened there. The miracle here is Marvin.</p>
     <p>Pixel art of the four friends and Carmel Beach was made for this game.</p>
@@ -604,7 +632,7 @@ function startIdle(){surfStart();setTimeout(()=>{if(ready&&D.mode==='hold'&&!mut
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='running')ac.resume().catch(()=>{})});
 
 // timings; the browser tests shrink these through window.__DREIDEL_TEST
-const TM=Object.assign({stale:50000,wake:25000,ping:20000,poll:30000,hold:3600,speed:1},window.__DREIDEL_TEST||{});
+const TM=Object.assign({stale:50000,wake:25000,ping:20000,poll:30000,hold:3600,speed:1,order:4200},window.__DREIDEL_TEST||{});
 // dreidel motion
 const D={mode:'hold',x:0,z:0,y:.4,phi:0,th:0,s:0,w:0,w0:1,dir:1,t:0,th0:0,s0:0,sT:0,v0:0,lift:.4};
 const FALL=.75,q=Math.PI/2;
@@ -643,7 +671,8 @@ requestAnimationFrame(loop);
 let finaleOn=false,night=1,pot=0,pending=false;
 const say=t=>{$('#msg').textContent=t};
 $('#pips').innerHTML='<i></i>'.repeat(8);
-const boardHTML=()=>CAST.map(c=>`<div class="pl" id="pl-${c.id}"><img class="cr" src="assets/crown.png" alt=""><span class="av" style="background-position:${c.i*20}% 0"></span><span class="nm">${ONLINE&&ONLINE.active()&&c.handle?esc(c.handle):c.name}</span><b>${c.g}</b><span class="dl" aria-hidden="true"></span></div>`).join('');
+const boardHTML=()=>CAST.map(c=>{const me=ONLINE&&ONLINE.active()&&c.pid&&c.pid===ONLINE.me;
+  return `<div class="pl${me?' me':''}" id="pl-${c.id}"><img class="cr" src="assets/crown.png" alt=""><span class="av" style="background-position:${c.i*20}% 0"></span><span class="nm">${ONLINE&&ONLINE.active()&&c.handle?esc(c.handle):c.name}</span><b>${c.g}</b><span class="dl" aria-hidden="true"></span>${me?'<span class="you">YOU</span>':''}<span class="ord" hidden></span><span class="arm" hidden title="Power switched on">★</span></div>`}).join('');
 function updNights(){const BN=bonusMap();$('#nightT').textContent=`Night ${night} of 8`+(BN[night]?` · ★ ${BONUS_TXT[BN[night]][0]}`:'');document.querySelectorAll('#pips i').forEach((p,i)=>{p.classList.toggle('on',i<night);p.classList.toggle('bn',!!BN[i+1])});$('#potN').textContent=pot;coins.forEach((m,i)=>m.visible=i<pot)}
 function updBoard(){const mx=Math.max(...CAST.map(c=>c.g)),all=CAST.every(c=>c.g===mx);
   CAST.forEach(c=>{const e=$('#pl-'+c.id);e.querySelector('b').textContent=c.g;e.classList.toggle('on',c===cur()&&!finaleOn);e.classList.toggle('lead',!all&&c.g===mx);e.setAttribute('aria-label',`${c.handle?c.handle+' as ':''}${c.name}: ${c.g} gelt${c===cur()&&!finaleOn?', spinning now':''}`)})}
@@ -762,9 +791,10 @@ const OS=$("#onS"),OC=$("#onC");
 function panel(html){OC.innerHTML=html;OS.classList.add('on');const f=OC.querySelector('input,button');if(f)setTimeout(()=>f.focus({preventScroll:true}),30)}
 function closePanel(){OS.classList.remove('on')}
 function friendPicker(taken){return `<div class="fp" role="group" aria-label="Pick your friend">${ROSTER.map(c=>{const t=taken.includes(c.id);
-  return `<button type="button" class="fpb" data-id="${c.id}" aria-pressed="${ON.pick===c.id}" ${t?'disabled':''}><span class="fpi" style="background-image:url(assets/select/${c.id}.png)"></span><span>${c.name}</span>${t?'<em>taken</em>':''}</button>`}).join('')}</div>`}
+  return `<button type="button" class="fpb" data-id="${c.id}" aria-pressed="${ON.pick===c.id}" ${t?'disabled':''} title="${esc(POWERS[c.id][0]+': '+POWERS[c.id][1])}"><span class="fpi" style="background-image:url(assets/select/${c.id}.png)"></span><span>${c.name}</span><small class="pw">★ ${POWERS[c.id][0]}</small>${t?'<em>taken</em>':''}</button>`}).join('')}</div><p class="fpdesc" id="fpDesc">${ON.pick?fpText(ON.pick):'Each friend has one power per game.'}</p>`}
+const fpText=id=>{const P=POWERS[id][0];return `${ROSTER.find(r=>r.id===id).name}'s power, ${P}${/[!?.]$/.test(P)?' ':'. '}${POWERS[id][1]}`};
 function wirePicker(taken){if(ON.pick&&taken.includes(ON.pick))ON.pick=null;
-  OC.querySelectorAll('.fpb').forEach(b=>b.onclick=()=>{audio();ON.pick=b.dataset.id;OC.querySelectorAll('.fpb').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  OC.querySelectorAll('.fpb').forEach(b=>b.onclick=()=>{audio();ON.pick=b.dataset.id;const d=$('#fpDesc');if(d)d.textContent=fpText(ON.pick);OC.querySelectorAll('.fpb').forEach(x=>x.setAttribute('aria-pressed',x===b));
     const c=ROSTER.find(r=>r.id===ON.pick);if(ac){const t=ac.currentTime;[0,4,7,12].forEach((s,i)=>mbox(t+i*.06,hz(659.25,s),.12));voice(c,t+.25,1)}})}
 const err=t=>{const e=OC.querySelector('.err');if(e)e.textContent=t};
 
@@ -820,31 +850,57 @@ function setCast(ps){const key=ps.map(p=>p.character).join();
   const same=key===ON.shownKey,old=CAST.map(c=>c.g);ON.shownKey=key;
   CAST.forEach((c,k)=>{c.pid=ps[k].id;c.handle=ps[k].handle;c.g=ps[k].gelt;c.gone=!!ps[k].left});
   if(same)ON.flash=CAST.map((c,k)=>c.g-old[k]);else ON.flash=null;
-  if(!$('#board').children.length||$('#board').dataset.key!==key+ps.map(p=>p.handle).join()){$('#board').innerHTML=boardHTML();$('#board').dataset.key=key+ps.map(p=>p.handle).join()}}
+  const bk=key+ps.map(p=>p.handle).join()+'|'+(ON.me||'');if(!$('#board').children.length||$('#board').dataset.key!==bk){$('#board').innerHTML=boardHTML();$('#board').dataset.key=bk}}
 
 function hardSync(s){setCast(s.players);pot=s.pot;night=s.night;const ti=s.players.findIndex(p=>p.id===s.turnPlayerId);if(ti>=0)turn=ti;
-  lightCandles();updBoard();updNights();CAST.forEach((c,k)=>{const e=$('#pl-'+c.id);if(e)e.classList.toggle('gone',!!c.gone);if(ON.flash&&ON.flash[k])delta(c,ON.flash[k])});ON.flash=null;
+  lightCandles();updBoard();updNights();orderBadges(s);refillNews(s);CAST.forEach((c,k)=>{const e=$('#pl-'+c.id);if(e)e.classList.toggle('gone',!!c.gone);if(ON.flash&&ON.flash[k])delta(c,ON.flash[k])});ON.flash=null;
   if(s.status==='finished'){document.title="Marvin's Dreidel";forget(s.slug);if(!finaleOn)finale();return}
   if(s.status==='ended'){document.title="Marvin's Dreidel";showEnded(s);return}
   const c=cur(),mine=c&&c.pid===ON.me;ready=!!mine;$('#spin').disabled=!ready;
   $('#spin').textContent=mine?`Spin for ${c.name}`:`${c.handle}'s turn`;turnMsg();nightNews(s);powUI();
+  if(mine&&s.night===8){const me=s.players.find(p=>p.id===ON.me);if(me&&!me.powerUsed&&!me.armed)say($('#msg').textContent+` Last night: your ${POWERS[me.character][0]} is still unused.`)}
   document.title=(mine?'● Your turn · ':'')+"Marvin's Dreidel"}
 const LOW_MS=4*3600*1000,NUDGE_MS=30*60*1000;
+// tonight's spin order on the scoreboard: 1, 2, 3..., faded once they've spun; a star when a power is switched on
+function orderBadges(s){const order=s.order||[],done=s.spunTonight||0;
+  CAST.forEach(c=>{const e=$('#pl-'+c.id);if(!e)return;const o=e.querySelector('.ord'),a=e.querySelector('.arm'),k=order.indexOf(c.pid),p=s.players.find(x=>x.id===c.pid);
+    if(o){o.hidden=s.status!=='playing'||k<0;o.textContent=k+1;o.classList.toggle('done',k<done&&s.turnPlayerId!==c.pid);o.title=k<0?'':`Spins ${['1st','2nd','3rd','4th','5th'][k]} tonight`}
+    if(a)a.hidden=!(p&&p.armed&&!p.powerUsed&&s.status==='playing')})}
+// the start of each night: shuffle the friends, then deal them into tonight's order
+let orderT=[];function showOrder(s,head,sub){const ids=s.order||[];if(!ids.length)return;orderT.forEach(clearTimeout);orderT=[];
+  const box=$('#order'),L=$('#ordL'),H=48+8,ps=ids.map(id=>s.players.find(p=>p.id===id));
+  $('#ordH').textContent=head;$('#ordP').innerHTML=sub;L.style.height=(ids.length*H-8)+'px';
+  L.innerHTML=ps.map((p,k)=>`<li class="${p.id===ON.me?'me':''}" data-id="${p.id}"><span class="n">${k+1}</span><img src="assets/av-${p.character}.png" alt=""><span>${esc(p.handle)}</span><small>${p.id===ON.me?'you':ROSTER.find(r=>r.id===p.character).name}</small></li>`).join('');
+  const lis=[...L.children],put=(perm)=>lis.forEach((li,k)=>li.style.transform=`translateY(${perm[k]*H}px)`);
+  const rnd=()=>{const a=lis.map((_,k)=>k);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  box.classList.remove('done');box.classList.add('on');
+  const steps=reduce?0:Math.max(2,Math.round(7*Math.min(1,TM.order/4200))),gap=Math.min(230,TM.order/16);put(reduce?lis.map((_,k)=>k):rnd());
+  for(let i=1;i<=steps;i++)orderT.push(setTimeout(()=>{put(i===steps?lis.map((_,k)=>k):rnd());if(ac&&i<steps)mbox(ac.currentTime,hz(523.25,(i*5)%12),.05)},i*gap));
+  orderT.push(setTimeout(()=>{box.classList.add('done');put(lis.map((_,k)=>k));if(ac)lis.forEach((_,k)=>mbox(ac.currentTime+k*.09,hz(659.25,[0,4,7,12,16][k]),.1))},(steps+1)*gap));
+  orderT.push(setTimeout(()=>box.classList.remove('on'),TM.order))}
 // one power per friend per game: arm it before the spin, it fires only if its moment comes
-function powUI(){const b=$('#pow'),s=ON.state,c=cur(),me=s&&s.players.find(p=>p.id===ON.me);
-  const show=!!(s&&s.status==='playing'&&me&&c&&c.pid===ON.me&&!me.powerUsed&&ready);
-  if(!show){b.hidden=true;ON.armed=false;b.setAttribute('aria-pressed','false');return}
-  const P=POWERS[me.character];b.hidden=false;b.setAttribute('aria-pressed',String(!!ON.armed));
-  b.textContent=ON.armed?`★ ${P[0]} is ready`:`★ Use ${P[0]}`;b.title=P[1]}
-$('#pow').onclick=()=>{audio();ON.armed=!ON.armed;powUI();const me=ON.state&&ON.state.players.find(p=>p.id===ON.me);
-  if(me)say(ON.armed?`${POWERS[me.character][0]} is ready: ${POWERS[me.character][1]} Now spin!`:'Power saved for later. Flick the dreidel or tap Spin.')};
+function powUI(){const b=$('#pow'),s=ON.state,me=s&&s.players.find(p=>p.id===ON.me);
+  const show=!!(s&&s.status==='playing'&&me&&!me.left&&!me.powerUsed);
+  if(!show){b.hidden=true;b.setAttribute('aria-pressed','false');return}
+  const P=POWERS[me.character],on=!!me.armed,last=s.night===8;b.hidden=false;b.setAttribute('aria-pressed',String(on));b.classList.toggle('last',last);
+  b.textContent=on?`★ ${P[0]} is on`:last?`★ Last night! Switch on ${P[0]}`:`★ Switch on ${P[0]}`;b.title=P[1];b.disabled=!!ON.arming}
+$('#pow').onclick=async()=>{audio();const s=ON.state,me=s&&s.players.find(p=>p.id===ON.me);if(!me||ON.arming)return;const on=!me.armed,P=POWERS[me.character];
+  ON.arming=true;me.armed=on;powUI();orderBadges(s);
+  try{const j=await api('/'+ON.slug+'/arm',{on});ingest(j.state);say(on?`${P[0]} is on: ${P[1]} It stays on until it happens.`:`${P[0]} is off, saved for later.`)}
+  catch(e){me.armed=!on;say(e.message)}finally{ON.arming=false;powUI()}};
 let bannerT=0;function banner(t,d){$('#bnT').textContent=t;$('#bnD').textContent=d;$('#banner').classList.add('on');clearTimeout(bannerT);bannerT=setTimeout(()=>$('#banner').classList.remove('on'),4200)}
 function nightNews(s){if(ON.newsNight===s.night)return;const first=ON.newsNight==null;ON.newsNight=s.night;const b=(s.bonus||{})[s.night];const ne=[...s.log].reverse().find(e=>e.kind==='night'&&e.night===s.night),ante=ne&&ne.ante||(b==='double'?2:1);
-  const c=cur(),fst=c?` ${c.handle} spins first.`:'';if(b)banner(`★ Night ${s.night}: ${BONUS_TXT[b][0]}`,BONUS_TXT[b][1]+fst);else if(!first&&s.night>1)banner(`Night ${s.night}`,`A new candle: everyone puts ${ante} in the pot.${fst}`)} // only mention the 12 hour skip once less than this is left
+  const fresh=ne&&gidx(s,s.log.indexOf(ne))>=(ON.enterSeq||0);if(first&&!fresh){if(b)banner(`★ Night ${s.night}: ${BONUS_TXT[b][0]}`,BONUS_TXT[b][1]);return}
+  const unused=s.night===8?s.players.filter(p=>!p.left&&!p.powerUsed):[];
+  const sub=(b?`<span class="bn">★ ${BONUS_TXT[b][0]}:</span> ${esc(BONUS_TXT[b][1])}<br>`:'')+`Everyone puts ${ante} in the pot.`+
+    (unused.length?`<br><span class="bn">Last night for powers:</span> ${unused.map(p=>esc(p.handle)+' ('+esc(POWERS[p.character][0])+')').join(', ')}`:'');
+  showOrder(s,`Night ${s.night}: who spins first?`,sub)}
 function turnMsg(){const s=ON.state;if(!s||s.status!=='playing')return;const c=cur(),mine=c&&c.pid===ON.me;
   const left=s.turnDeadline?s.turnDeadline-srvNow():Infinity,low=left<LOW_MS,by=fmtTime(s.turnDeadline-(ON.skew||0));
-  say(mine?`Your turn, ${c.handle}! Flick the dreidel or tap Spin.${low?` Spin by ${by} or this turn is skipped.`:''}`:
-    ON.me?`Night ${night}. Waiting for ${c.handle} to spin ${c.name}.${low?` They're skipped at ${by}.`:''}`:`You're watching. Night ${night}, ${c.handle} spins next.`);
+  // a skip notice stays up until something else happens at the table
+  const note=ON.skipNote&&ON.skipNote.seq===s.seq?ON.skipNote.text:'';
+  say(note+(mine?`Your turn, ${c.handle}! Flick the dreidel or tap Spin.${low?` Spin by ${by} or this turn is skipped.`:''}`:
+    ON.me?`Night ${night}. Waiting for ${c.handle} to spin ${c.name}.${low?` They're skipped at ${by}.`:''}`:`You're watching. Night ${night}, ${c.handle} spins next.`));
   const n=$('#nudge'),idle=srvNow()-s.turnStartedAt;
   if(ON.me&&!mine&&c&&idle>=NUDGE_MS){const body=`Hey ${c.handle}, it's your turn to spin ${c.name} in Marvin's Dreidel! ${location.origin}/g/${s.slug}`;
     n.href='sms:?&body='+encodeURIComponent(body);n.textContent=`💬 Text ${c.handle} a nudge`;n.hidden=false}else n.hidden=true}
@@ -884,9 +940,13 @@ function pump(){if((ON.busy||ON.spinning)&&Date.now()-(ON.busySince||0)<25000||!
     if(c){ON.busy=true;ON.busySince=Date.now();turn=CAST.indexOf(c);if(e.night&&e.night!==night){night=e.night;lightCandles();updNights()}updBoard();ready=false;$('#spin').disabled=true;$('#toast').classList.remove('on');say(`${c.handle} spins ${c.name}…`);
       CAST.forEach(o=>act(o,'watch'));D.want=e.face;const go=()=>{onLand=()=>landOnline(e);startSpin(e.str,e.dir)};
       if(D.mode==='rest'){D.mode='hold';setTimeout(go,500)}else go();return}}
-  render();
-  if(skips.length&&s.status==='playing')say(`${[...new Set(skips.map(e=>who(e.playerId)))].join(' and ')} ${skips.length>1?'were':'was'} skipped after 12 hours. `+$('#msg').textContent)}
+  if(skips.length&&s.status==='playing')ON.skipNote={seq:s.seq,text:`${[...new Set(skips.map(e=>who(e.playerId)))].join(' and ')} ${skips.length>1?'were':'was'} skipped after 12 hours. `};
+  render()}
 
+// the pot ran dry and everyone put one back: say so once, when the board catches up
+function refillNews(s){const first=s.seq-s.log.length;let k=-1;for(let i=s.log.length-1;i>=0;i--)if(s.log[i].kind==='refill'){k=i;break}
+  if(k<0)return;const g=first+k;if(g<(ON.refillSeen??ON.enterSeq??0)){return}ON.refillSeen=g+1;
+  if(s.log.slice(k+1).some(e=>e.kind==='night'))return;banner('The pot ran dry','Everyone with gelt puts 1 back in.')}
 function landOnline(e){
   // schedule the hand-back first, so a glitch in the effects below can never leave this screen frozen on an old turn
   clearTimeout(backT);backT=setTimeout(()=>{if(D.mode==='rest')D.mode='hold';const c=CAST[turn];if(c)act(c,'idle');ON.spinning=false;ON.busy=false;pump();
@@ -903,7 +963,7 @@ function landOnline(e){
 
 // what the toast says, built from what the server actually did
 function spinText(e,c,vic){const h=c.handle||c.name,bn=e.bonus!==undefined?e.bonus:bonusMap()[night],d=e.delta,P=e.power;
-  const potTxt=e.pot?`${e.pot} left in the pot.`:'The pot is empty.';let T,X;
+  const potTxt=e.pot?`${e.pot} left in the pot.`:'The pot is empty, so everyone puts one back.';let T,X;
   if(P==='barney'){T=`Doesn't count! ${h} spins again`;X=`${LET[e.face].n} for ${c.name}, but the wise old owl ignores it.`}
   else if(e.face===0){T=`Nothing for ${h}`;X=P==='marvin'?`Puppy eyes: ${c.name} spins again.`:NUN[c.id]}
   else if(e.face===3){T=P==='edgar'?`${h} pays nothing`:d?`${h} puts ${-d} in`:`${h} has nothing to give`;
@@ -926,7 +986,7 @@ async function spinOnline(str,dir){if(!ready||!ON.state||ON.state.status!=='play
   $('#toast').classList.remove('on');clearTimeout(backT);say(`${cur().name} spins…`);CAST.forEach(c=>act(c,'watch'));D.want=null;D.await=true;
   const go=()=>{onLand=()=>{if(ON.myEntry)landOnline(ON.myEntry);else{ON.spinning=false;pump()}};startSpin(str,dir)};
   if(D.mode==='rest'){D.mode='hold';setTimeout(go,500)}else go();
-  try{const power=!!ON.armed;ON.armed=false;$('#pow').hidden=true;const j=await api('/'+ON.slug+'/spin',{str,dir,power}),s=j.state;let i=s.log.length-1;while(i>=0&&!(s.log[i].kind==='spin'&&s.log[i].playerId===ON.me))i--;
+  try{const j=await api('/'+ON.slug+'/spin',{str,dir}),s=j.state;let i=s.log.length-1;while(i>=0&&!(s.log[i].kind==='spin'&&s.log[i].playerId===ON.me))i--;
     ON.myEntry=s.log[i];ON.lastSeq=Math.max(ON.lastSeq,gidx(s,i)+1);if(!ON.state||s.seq>=ON.state.seq)ON.state=s;D.want=j.face}
   catch(e){ON.myEntry=null;say(e.message);api('/'+ON.slug).then(j=>{ON.state=j.state}).catch(()=>{})}
   finally{D.await=false}}
@@ -945,7 +1005,7 @@ setInterval(()=>{const s=ON.state;if(ON.slug&&!document.hidden&&s&&(s.status==='
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ON.slug){if(ON.ws&&Date.now()-ON.lastMsg>TM.wake){const w=ON.ws;ON.ws=null;try{w.close()}catch(e){}}connect();resync()}});
 addEventListener('online',revive);addEventListener('pageshow',e=>{if(e.persisted)revive()});
 
-function enter(slug,token,me,state){if(state&&state.now)ON.skew=state.now-Date.now();ON.slug=slug;ON.token=token;ON.me=me;ON.state=state;ON.lastSeq=state.seq;ON.shown=null;ON.castKey='';finaleOn=false;
+function enter(slug,token,me,state){if(state&&state.now)ON.skew=state.now-Date.now();ON.enterSeq=state?state.seq:0;ON.refillSeen=ON.enterSeq;ON.slug=slug;ON.token=token;ON.me=me;ON.state=state;ON.lastSeq=state.seq;ON.shown=null;ON.castKey='';finaleOn=false;
   document.body.classList.remove('party');$('#fin').classList.remove('on');render();connect()}
 window.addEventListener('popstate',()=>location.reload());
 
