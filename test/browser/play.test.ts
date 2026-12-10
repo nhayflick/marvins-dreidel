@@ -170,6 +170,33 @@ describe("small phones", () => {
     expect(st.status).toBe("playing");
     await allInSync([[host, st.players[0].id], [sis, st.players[1].id]], api, slug);
   });
+
+  it("in a game: the result card sits above the power button and Spin, nothing hangs off screen, and a frozen phone catches up", async () => {
+    const t = await api.table(2, ["marvin", "pickle"]);
+    const ps: Phone[] = [];
+    for (const s of t.seats) ps.push(await open(`/g/${t.slug}`, { slug: t.slug, token: s.token, label: s.handle, viewport: SE }));
+    const pairs = ps.map((p, i) => [p, t.seats[i].playerId] as [Phone, string]);
+    await allInSync(pairs, api, t.slug);
+    const st = await api.state(t.slug);
+    const i = t.seats.findIndex((x) => x.playerId === st.turnPlayerId);
+    const me = ps[i], other = ps[1 - i];
+    await me.page.waitForSelector("#pow:not([hidden])");
+    await me.page.waitForFunction(() => !(document.querySelector("#spin") as HTMLButtonElement).disabled);
+    await other.freeze();
+    await me.page.click("#spin");
+    await me.page.waitForSelector("#toast.on", { timeout: 20000 });
+    await me.page.waitForTimeout(400); // let the card finish growing in
+    const r = await me.page.evaluate(() => {
+      const box = (q: string) => document.querySelector(q)!.getBoundingClientRect();
+      const app = document.querySelector("#app")!;
+      return { toast: box("#toast").bottom, pow: box("#pow").top, msg: box("#msg").top, top: box(".top").bottom, spin: box("#spin").bottom, h: innerHeight, scroll: app.scrollLeft + app.scrollTop };
+    });
+    expect(r.toast).toBeLessThanOrEqual(Math.min(r.pow, r.msg));
+    expect(r.spin).toBeLessThanOrEqual(r.h);
+    expect(r.scroll).toBe(0);
+    await other.thaw();
+    await allInSync(pairs, api, t.slug);
+  });
 });
 
 describe("spinning together", () => {
