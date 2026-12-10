@@ -49,3 +49,11 @@ npm run dev       # http://localhost:8787
 npx wrangler login
 npm run deploy    # Worker "play" -> play.marvinsdreidel.workers.dev
 ```
+
+## Tests
+
+`npm run check` runs everything; the pre-push hook and GitHub Actions run it too.
+
+- `test/unit`: the rules, every edge case, plus 300 random full games that check no gelt is created or lost.
+- `test/server`: the real Worker and Durable Object under `wrangler dev`: auth, races (double taps, two people grabbing the same friend), websockets, and the 12 hour skips via a test-only clock.
+- `test/browser`: several players on simulated phones in headless Chromium, checking every phone matches the server after every step, including phones going to the background, being frozen by the browser, losing their socket silently, and going offline.

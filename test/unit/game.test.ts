@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IDLE_SKIP_MS, applyIdleSkips, applySpin, end, join, leave, newGame, publicView, start, GameError } from "../src/game";
+import { IDLE_SKIP_MS, applyIdleSkips, applySpin, end, join, leave, newGame, publicView, start, GameError } from "../../src/game";
 
 const H = 3600_000;
 const host = { id: "a", token: "ta", handle: "Nathan", character: "marvin" };

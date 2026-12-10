@@ -4,15 +4,22 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "vitest run",
-    "typecheck": "tsc -p ."
+    "test": "vitest run --project unit",
+    "test:server": "vitest run --project server",
+    "test:browser": "vitest run --project browser",
+    "typecheck": "tsc -p . && tsc -p tsconfig.test.json",
+    "check": "npm run typecheck && vitest run",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261208.1",
+    "@types/node": "^22.20.7",
+    "playwright": "^1.63.0",
     "three": "^0.128.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "wrangler": "^4.172.1"
   },
-  "private": true
+  "private": true,
+  "type": "module"
 }

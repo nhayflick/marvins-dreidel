@@ -1,0 +1,9 @@
+{
+  // The server and browser tests run in Node and drive Chromium, so they get Node and DOM types.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "types": ["node"]
+  },
+  "include": ["test/support", "test/server", "test/browser", "vitest.config.ts"]
+}

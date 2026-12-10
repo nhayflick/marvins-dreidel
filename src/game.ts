@@ -313,7 +313,7 @@ export function applySpin(
   } else {
     if (face === 1 || (face === 2 && bonus === "wild")) d = g.pot;
     else if (face === 2) d = armed && ch === "taco" ? ((power = ch), g.pot) : Math.ceil(g.pot / 2);
-    else if (face === 3) d = armed && ch === "edgar" ? ((power = ch), 0) : -Math.min(p.gelt, bonus === "double" ? 2 : 1);
+    else if (face === 3) d = armed && ch === "edgar" ? ((power = ch), 0) : 0 - Math.min(p.gelt, bonus === "double" ? 2 : 1);
     else if (face === 0 && armed && ch === "marvin") {
       power = ch;
       again = true;

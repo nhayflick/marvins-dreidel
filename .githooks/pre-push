@@ -1,0 +1,8 @@
+#!/bin/sh
+# Pushing to main redeploys the live game, so nothing goes out unless the whole suite passes.
+# (Installed by `npm install`, which points git at .githooks.)
+echo "pre-push: running the full test suite (npm run check)..."
+npm run check || {
+  echo "pre-push: tests failed, push stopped. Fix them, or see test output above."
+  exit 1
+}

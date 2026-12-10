@@ -18,6 +18,8 @@ import { SLUG_RE, newSlug, newToken } from "./slug";
 export interface Env {
   GAMES: DurableObjectNamespace<Game>;
   ASSETS: Fetcher;
+  /** Set to "1" only by the local test server (never in wrangler.jsonc): enables the test clock. */
+  TEST_HOOKS?: string;
 }
 
 const json = (data: unknown, status = 200) =>
@@ -52,6 +54,11 @@ function bearer(req: Request): string {
 /** One Durable Object per game. It owns the state, the 12 hour skip alarm and the live sockets. */
 export class Game extends DurableObject<Env> {
   private game: GameState | null | undefined;
+  private skew = 0; // test clock offset, always 0 in production
+
+  private now() {
+    return Date.now() + this.skew;
+  }
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -60,7 +67,10 @@ export class Game extends DurableObject<Env> {
   }
 
   private async load(): Promise<GameState | null> {
-    if (this.game === undefined) this.game = (await this.ctx.storage.get<GameState>("game")) ?? null;
+    if (this.game === undefined) {
+      this.game = (await this.ctx.storage.get<GameState>("game")) ?? null;
+      if (this.env.TEST_HOOKS === "1") this.skew = (await this.ctx.storage.get<number>("skew")) ?? 0;
+    }
     return this.game;
   }
 
@@ -69,12 +79,12 @@ export class Game extends DurableObject<Env> {
     await this.ctx.storage.put("game", g);
     const due = nextDeadline(g);
     if (due === null) await this.ctx.storage.deleteAlarm();
-    else await this.ctx.storage.setAlarm(due);
+    else await this.ctx.storage.setAlarm(due - this.skew);
     this.broadcast(g);
   }
 
   private broadcast(g: GameState) {
-    const msg = JSON.stringify({ type: "state", state: publicView(g, Date.now()) });
+    const msg = JSON.stringify({ type: "state", state: publicView(g, this.now()) });
     for (const ws of this.ctx.getWebSockets()) {
       try {
         ws.send(msg);
@@ -99,14 +109,23 @@ export class Game extends DurableObject<Env> {
         if (await this.load()) return json({ error: "exists" }, 409);
         const b = await body(req);
         const host = { id: newToken(6), token: newToken(), handle: b.handle, character: b.character };
-        const g = newGame({ slug: String(b.slug), now: Date.now(), seats: b.seats, host });
+        const g = newGame({ slug: String(b.slug), now: this.now(), seats: b.seats, host });
         await this.save(g);
-        return json({ slug: g.slug, playerId: host.id, token: host.token, state: publicView(g, Date.now()) });
+        return json({ slug: g.slug, playerId: host.id, token: host.token, state: publicView(g, this.now()) });
       }
 
       const g = await this.load();
       if (!g) return json({ error: "No game at this address" }, 404);
-      const now = Date.now();
+      if (action === "__clock" && this.env.TEST_HOOKS === "1" && req.method === "POST") {
+        // Test-only: move this game's clock forward, as if hours passed.
+        const b = await body(req);
+        this.skew += Math.max(0, Number(b.advance) || 0);
+        await this.ctx.storage.put("skew", this.skew);
+        applyIdleSkips(g, this.now());
+        await this.save(g);
+        return json({ state: publicView(g, this.now()) });
+      }
+      const now = this.now();
       if (applyIdleSkips(g, now)) await this.save(g); // in case an alarm was missed
 
       switch (action) {
@@ -165,7 +184,7 @@ export class Game extends DurableObject<Env> {
 
   async alarm() {
     const g = await this.load();
-    if (g && applyIdleSkips(g, Date.now())) await this.save(g);
+    if (g && applyIdleSkips(g, this.now())) await this.save(g);
   }
 
   async webSocketMessage(ws: WebSocket, msg: string | ArrayBuffer) {
