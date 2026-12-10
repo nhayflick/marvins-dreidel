@@ -12,21 +12,22 @@ function table(n: number, seats = n) {
   const g = newGame({ slug: "taco-moon-42", now: 0, seats, host });
   const chars = ["edgar", "jasper", "barney", "pickle"];
   for (let i = 1; i < n; i++) join(g, { id: "p" + i, token: "t" + i, handle: "P" + i, character: chars[i - 1], now: 0 });
+  if (n === seats && n >= 2) start(g, "a", 0); // the host starts once everyone expected is in
   g.bonus = {}; // tests opt in to bonus nights explicitly
   return g;
 }
 
 describe("lobby", () => {
-  it("rejects bad seat counts", () => {
-    expect(() => newGame({ slug: "x", now: 0, seats: 1, host })).toThrow(GameError);
-    expect(() => newGame({ slug: "x", now: 0, seats: 6, host })).toThrow(GameError);
+  it("tables hold up to 5", () => {
+    expect(newGame({ slug: "x", now: 0, host }).seats).toBe(5);
+    expect(GameError).toBeTruthy();
   });
   it("keeps one friend and one handle per seat", () => {
     const g = table(1, 3);
     expect(() => join(g, { id: "b", token: "tb", handle: "nathan", character: "edgar", now: 0 })).toThrow(/handle/);
     expect(() => join(g, { id: "b", token: "tb", handle: "Sam", character: "marvin", now: 0 })).toThrow(/friend/);
   });
-  it("starts by itself when the table fills, and everyone antes", () => {
+  it("the host starts a full table, and everyone antes", () => {
     const g = table(5);
     expect(g.status).toBe("playing");
     expect(g.pot).toBe(5);
@@ -134,6 +135,7 @@ describe("rotation and bonus nights", () => {
   it("picks two bonus nights after night 1 at the start", () => {
     const g = newGame({ slug: "x", now: 0, seats: 2, host });
     join(g, { id: "b", token: "tb", handle: "B", character: "taco", now: 0 });
+    start(g, "a", 0);
     const keys = Object.keys(g.bonus!);
     expect(keys.length).toBe(2);
     expect(keys.every((k) => +k >= 2 && +k <= 8)).toBe(true);
@@ -213,6 +215,7 @@ describe("friend powers", () => {
   it("Taco eats the whole pot on a Hei", () => {
     const g = newGame({ slug: "x", now: 0, seats: 2, host: { ...host, character: "taco" } });
     join(g, { id: "b", token: "tb", handle: "B", character: "edgar", now: 0 });
+    start(g, "a", 0);
     g.bonus = {};
     applySpin(g, "a", 2, 1, { power: true });
     expect((g.log.filter((e) => e.kind === "spin").pop() as any).pot).toBe(0);

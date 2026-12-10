@@ -5,6 +5,7 @@ import { IDLE_SKIP_MS, NIGHTS, applyIdleSkips, applySpin, arm, end, join, leave,
 function table(chars: string[]): GameState {
   const g = newGame({ slug: "taco-moon-42", now: 0, seats: chars.length, host: { id: "a", token: "ta", handle: "Nathan", character: chars[0] } });
   chars.slice(1).forEach((c, i) => join(g, { id: "p" + (i + 1), token: "t" + (i + 1), handle: "P" + (i + 1), character: c, now: 0 }));
+  start(g, "a", 0);
   g.bonus = {};
   return g;
 }

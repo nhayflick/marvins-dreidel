@@ -44,7 +44,7 @@ describe("creating tables", () => {
   it("validates input", async () => {
     expect((await api.raw("", { body: { handle: "", character: "marvin", seats: 3 } })).status).toBe(400);
     expect((await api.raw("", { body: { handle: "A", character: "wolf", seats: 3 } })).status).toBe(400);
-    expect((await api.raw("", { body: { handle: "A", character: "marvin", seats: 9 } })).status).toBe(400);
+    expect((await api.raw("", { body: { handle: "A", character: "marvin", seats: 9 } })).status).toBe(200); // seat counts are ignored now
     expect((await api.raw("", { rawBody: "{nope" })).status).toBe(400);
     expect((await api.raw("", { rawBody: JSON.stringify({ handle: "x".repeat(5000) }) })).status).toBe(413);
     const arr = await api.raw("", { rawBody: "[1,2]" });
@@ -109,11 +109,18 @@ describe("seats and tokens", () => {
 });
 
 describe("joining", () => {
-  it("a full table starts by itself", async () => {
+  it("an open lobby: people keep joining, the table waits for the host even when full", async () => {
     const h = await api.create("N", "marvin", 2);
-    const j = await api.join(h.slug, "S", "taco");
-    expect(j.state.status).toBe("playing");
-    expect((await api.raw(`/${h.slug}/join`, { body: { handle: "Late", character: "edgar" } })).status).toBe(409);
+    for (const [k, c] of ["edgar", "jasper", "barney", "pickle"].entries()) {
+      const j = await api.join(h.slug, "P" + k, c);
+      expect(j.state.status).toBe("lobby");
+    }
+    const full = await api.raw(`/${h.slug}/join`, { body: { handle: "Late", character: "taco" } });
+    expect(full.status).toBe(409);
+    expect(full.json.error).toMatch(/full/);
+    const r = await api.ok(`/${h.slug}/start`, { body: {}, token: h.token });
+    expect(r.state.status).toBe("playing");
+    expect((await api.raw(`/${h.slug}/join`, { body: { handle: "Later", character: "taco" } })).status).toBe(409);
   });
   it("two people grabbing the same friend at once: exactly one gets it", async () => {
     const h = await api.create("N", "marvin", 4);
@@ -123,21 +130,35 @@ describe("joining", () => {
     expect(rs.filter((r) => r.status === 200)).toHaveLength(1);
     expect(rs.filter((r) => r.status === 409)).toHaveLength(3);
   });
-  it("more people than seats at once: the table fills exactly", async () => {
+  it("more people than spots at once: the lobby fills to exactly 5", async () => {
     const h = await api.create("N", "marvin", 3);
     const rs = await Promise.all(
       ["edgar", "jasper", "barney", "pickle", "taco"].map((c, i) => api.raw(`/${h.slug}/join`, { body: { handle: "P" + i, character: c } })),
     );
-    expect(rs.filter((r) => r.status === 200)).toHaveLength(2);
+    expect(rs.filter((r) => r.status === 200)).toHaveLength(4);
     const s = await api.state(h.slug);
-    expect(s.players).toHaveLength(3);
-    expect(s.status).toBe("playing");
+    expect(s.players).toHaveLength(5);
+    expect(s.status).toBe("lobby");
   });
-  it("only seated players can start; the start closes empty seats", async () => {
+  it("joining while the host presses start: nobody ends up half-seated", async () => {
+    const h = await api.create("N", "marvin", 3);
+    await api.join(h.slug, "S", "taco");
+    const [a, b] = await Promise.all([
+      api.raw(`/${h.slug}/join`, { body: { handle: "Late", character: "edgar" } }),
+      api.raw(`/${h.slug}/start`, { body: {}, token: h.token }),
+    ]);
+    expect(b.status).toBe(200);
+    const s = await api.state(h.slug);
+    expect(s.status).toBe("playing");
+    expect(s.players).toHaveLength(a.status === 200 ? 3 : 2);
+    expect(s.order).toHaveLength(s.players.length);
+  });
+  it("only the host can start, with at least 2; the start closes the table", async () => {
     const h = await api.create("N", "marvin", 5);
     expect((await api.raw(`/${h.slug}/start`, { body: {}, token: h.token })).status).toBe(409); // alone
     const j = await api.join(h.slug, "S", "taco");
-    const r = await api.ok(`/${h.slug}/start`, { body: {}, token: j.token });
+    expect((await api.raw(`/${h.slug}/start`, { body: {}, token: j.token })).status).toBe(403);
+    const r = await api.ok(`/${h.slug}/start`, { body: {}, token: h.token });
     expect(r.state.seats).toBe(2);
     expect(r.state.status).toBe("playing");
   });

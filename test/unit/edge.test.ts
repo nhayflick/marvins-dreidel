@@ -63,9 +63,24 @@ describe("handles and friends", () => {
 });
 
 describe("seats and starting", () => {
-  it("accepts 2 to 5 seats, as numbers or numeric strings, and nothing else", () => {
-    for (const s of [2, 3, 4, 5, "3"]) expect(newGame({ slug: "x", now: 0, seats: s, host: host() }).seats).toBe(Number(s));
-    for (const s of [0, 1, 6, 2.5, -2, "two", null, undefined, NaN, Infinity]) err(() => newGame({ slug: "x", now: 0, seats: s, host: host() }), 400);
+  it("every table is an open lobby of up to 5, whatever seat count an old app sends", () => {
+    for (const s of [2, 3, "9", null, undefined, -1]) expect(newGame({ slug: "x", now: 0, seats: s, host: host() }).seats).toBe(5);
+  });
+  it("people keep joining until 5 are seated; nobody starts the game but the host", () => {
+    const g = newGame({ slug: "x", now: 0, host: host() });
+    ["edgar", "jasper", "barney", "pickle"].forEach((c, i) => join(g, { id: "q" + i, token: "tq" + i, handle: "Q" + i, character: c, now: 0 }));
+    expect(g.status).toBe("lobby"); // full, but still waiting for the host
+    err(() => join(g, { id: "z", token: "tz", handle: "Six", character: "taco", now: 0 }), 409);
+    err(() => start(g, "q0", 1), 403);
+    start(g, "a", 1);
+    expect(g.status).toBe("playing");
+  });
+  it("a guest leaving the lobby frees a spot for someone new", () => {
+    const g = newGame({ slug: "x", now: 0, host: host() });
+    ["edgar", "jasper", "barney", "pickle"].forEach((c, i) => join(g, { id: "q" + i, token: "tq" + i, handle: "Q" + i, character: c, now: 0 }));
+    leave(g, "q2", 1);
+    join(g, { id: "z", token: "tz", handle: "Six", character: "taco", now: 2 });
+    expect(g.players).toHaveLength(5);
   });
   it("no joining once full or started", () => {
     const g = table(["marvin", "edgar"]);
@@ -76,9 +91,10 @@ describe("seats and starting", () => {
     err(() => start(g, "a", 0), 409);
     join(g, { id: "b", token: "tb", handle: "B", character: "taco", now: 0 });
     err(() => start(g, "nobody", 0), 403);
-    start(g, "b", 0); // any seated player may start
+    err(() => start(g, "b", 0), 403); // only the host
+    start(g, "a", 0);
     err(() => start(g, "a", 0), 409);
-    expect(g.seats).toBe(2); // unfilled seats close
+    expect(g.seats).toBe(2); // the table closes at whoever is seated
   });
   it("starting antes 1 from everyone and sets the first spinner to the host's seat", () => {
     const g = table(["marvin", "edgar", "jasper"]);
@@ -90,6 +106,7 @@ describe("seats and starting", () => {
     for (let i = 0; i < 300; i++) {
       const g = newGame({ slug: "x", now: 0, seats: 2, host: host() });
       join(g, { id: "b", token: "tb", handle: "B", character: "taco", now: 0 });
+      start(g, "a", 0);
       const keys = Object.keys(g.bonus!).map(Number);
       expect(keys).toHaveLength(BONUS_NIGHTS);
       for (const k of keys) {

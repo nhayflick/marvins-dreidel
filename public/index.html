@@ -809,39 +809,40 @@ function showHome(){ready=false;$('#spin').disabled=true;say('Pick how you want 
 
 function showCreate(){panel(`<h2>New table</h2>
   <label class="fl">Your handle<input id="cH" maxlength="20" autocomplete="nickname" value="${esc(ls.get('dreidel-handle')||'')}" placeholder="What should friends call you?"></label>
-  <p class="sub" id="seatL">Players at the table</p><div class="stepper" role="group" aria-labelledby="seatL"><button type="button" id="sMinus" aria-label="One fewer seat">−</button><output id="sN" aria-live="polite">${ON.seats}</output><button type="button" id="sPlus" aria-label="One more seat">+</button><span>2 to 5, including you</span></div>
   <p class="sub">Your friend</p>${friendPicker([])}
   <p class="err" role="alert"></p>
-  <button class="go" id="cGo">Make the table</button><button class="go alt" id="cBack">Back</button>`);
+  <button class="go" id="cGo">Make the table</button><button class="go alt" id="cBack">Back</button>
+  <p class="fine">Anyone with the link can sit down, up to 5 players. You start the game when everyone's in.</p>`);
   wirePicker([]);
-  const seatUI=()=>{$('#sN').textContent=ON.seats;$('#sMinus').disabled=ON.seats<=2;$('#sPlus').disabled=ON.seats>=5};seatUI();
-  $('#sMinus').onclick=()=>{ON.seats=Math.max(2,ON.seats-1);seatUI()};$('#sPlus').onclick=()=>{ON.seats=Math.min(5,ON.seats+1);seatUI()};
   $('#cBack').onclick=showHome;
   $('#cGo').onclick=async()=>{const handle=$('#cH').value.trim();if(!handle)return err('Pick a handle first.');if(!ON.pick)return err('Pick your friend.');
-    $('#cGo').disabled=true;try{const j=await api('',{handle,character:ON.pick,seats:ON.seats});ls.set('dreidel-handle',handle);
+    $('#cGo').disabled=true;try{const j=await api('',{handle,character:ON.pick});ls.set('dreidel-handle',handle);
       ls.set(seatKey(j.slug),j.token);rememberGame(j.slug);history.pushState(null,'','/g/'+j.slug);enter(j.slug,j.token,j.playerId,j.state)}
     catch(e){err(e.message);$('#cGo').disabled=false}}}
 
 function lobbyHTML(s){const seated=s.players.map(p=>`<li><img src="assets/av-${p.character}.png" alt=""><span>${esc(p.handle)}</span><small>${ROSTER.find(c=>c.id===p.character).name}${p.id===ON.me?' · you':''}</small></li>`).join('');
-  const open=s.seats-s.players.length;return `<ul class="seats">${seated}${`<li class="empty"><span>Open seat</span></li>`.repeat(open)}</ul>`}
+  const open=s.seats-s.players.length;return `<ul class="seats">${seated}${open>0?`<li class="empty"><span>Room for ${open} more</span></li>`:''}</ul>`}
+const hostName=s=>{const h=s.players.find(p=>p.id===s.hostId);return h?h.handle:'the host'};
 function showLobby(s){const seated=!!ON.me;const link=location.origin+'/g/'+s.slug;
   if(ON.shown!=='lobby'||!OS.classList.contains('on')||seated!==ON.lobbySeated){ON.lobbySeated=seated;
     const taken=s.players.map(p=>p.character);
     panel(`<h2>${seated?'Your table':'Join the table'}</h2><p class="slug">${esc(s.slug)}</p><div id="onSeats">${lobbyHTML(s)}</div>
     ${seated?`<p class="sub">Send this link to your friends</p><div class="share"><input readonly value="${esc(link)}" aria-label="Game link"><button type="button" class="tb" id="lCopy">${navigator.share?'Share':'Copy'}</button></div>
-      <p class="fine" id="lNote"></p><p class="err" role="alert"></p><button class="go" id="lStart">Start now</button><button class="go alt" id="lMenu">Leave or end table</button>`
+      <p class="fine" id="lNote"></p><p class="err" role="alert"></p>${s.hostId===ON.me?'<button class="go" id="lStart">Start the game</button>':''}<button class="go alt" id="lMenu">${s.hostId===ON.me?'End table':'Leave table'}</button>`
     :`<label class="fl">Your handle<input id="jH" maxlength="20" autocomplete="nickname" value="${esc(ls.get('dreidel-handle')||'')}"></label>
       <p class="sub">Your friend</p>${friendPicker(taken)}<p class="err" role="alert"></p><button class="go" id="jGo">Take a seat</button>`}
     <p class="fine">Everyone starts with 10 gelt. Eight nights, one spin each per night. A turn is skipped if it sits for 12 hours.</p>`);
     if(seated){$('#lCopy').onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Marvin's Dreidel",text:'Come spin the dreidel with me',url:link});else{await navigator.clipboard.writeText(link);$('#lCopy').textContent='Copied!'}}catch(e){}};
       $('#lMenu').onclick=()=>{ON.menu();$('#menuS').classList.add('on')};
-      $('#lStart').onclick=async()=>{$('#lStart').disabled=true;try{const j=await api('/'+ON.slug+'/start',{});ingest(j.state)}catch(e){err(e.message);$('#lStart').disabled=false}}}
+      if($('#lStart'))$('#lStart').onclick=async()=>{ON.starting=true;$('#lStart').disabled=true;try{const j=await api('/'+ON.slug+'/start',{});ingest(j.state)}catch(e){err(e.message);$('#lStart').disabled=false}finally{ON.starting=false}}}
     else{wirePicker(taken);$('#jGo').onclick=async()=>{const handle=$('#jH').value.trim();if(!handle)return err('Pick a handle first.');if(!ON.pick)return err('Pick your friend.');
-      $('#jGo').disabled=true;try{const j=await api('/'+ON.slug+'/join',{handle,character:ON.pick});ls.set('dreidel-handle',handle);ls.set(seatKey(ON.slug),j.token);rememberGame(ON.slug);
-        ON.token=j.token;ON.me=j.playerId;ON.shown=null;ingest(j.state);render()}catch(e){err(e.message);$('#jGo').disabled=false}}}}
+      $('#jGo').disabled=true;ON.joining=true;try{const j=await api('/'+ON.slug+'/join',{handle,character:ON.pick});ls.set('dreidel-handle',handle);ls.set(seatKey(ON.slug),j.token);rememberGame(ON.slug);
+        ON.token=j.token;ON.me=j.playerId;ON.shown=null;ingest(j.state);render()}catch(e){err(e.message);$('#jGo').disabled=false}finally{ON.joining=false}}}}
   else{$('#onSeats').innerHTML=lobbyHTML(s);if(!seated){const taken=s.players.map(p=>p.character);OC.querySelectorAll('.fpb').forEach(b=>{const t=taken.includes(b.dataset.id);b.disabled=t;if(t&&ON.pick===b.dataset.id){ON.pick=null;b.setAttribute('aria-pressed',false)}})}}
-  if(seated){const n=s.players.length,open=s.seats-n;$('#lStart').hidden=n<2;
-    $('#lNote').textContent=n<2?'Waiting for at least one friend to sit down.':`It starts by itself when ${open===1?'the last seat fills':`all ${s.seats} seats fill`}, or tap Start now to play with ${n}.`}}
+  if(seated){const n=s.players.length,host=s.hostId===ON.me,st=$('#lStart');
+    if(st){st.disabled=n<2||ON.starting;st.textContent=n<2?'Start the game':`Start the game with ${n}`}
+    $('#lNote').textContent=host?(n<2?'Waiting for at least one friend to sit down.':`Friends can keep joining until you start${n<5?` (up to ${5-n} more)`:''}.`):`Waiting for ${hostName(s)} to start the game.`}
+  else{const g=$('#jGo'),full=s.players.length>=s.seats;if(g&&!ON.joining){g.disabled=full;g.textContent=full?'This table is full':'Take a seat'}}}
 
 // the beach shows whoever is seated, in seat order
 function setCast(ps){const key=ps.map(p=>p.character).join();
@@ -925,7 +926,7 @@ ON.menu=()=>{const box=$('#menuGame'),s=ON.state;
   if($('#mLeave'))confirm2($('#mLeave'),'Tap again to leave','leave')};
 function render(){const s=ON.state;if(!s)return;
   if(s.status==='lobby'){showLobby(s);setCast(s.players);updBoard();ready=false;$('#spin').disabled=true;$('#spin').textContent='Waiting for friends';
-    say(ON.me?'Waiting for friends to sit down.':'Pick a friend to join this table.')}
+    say(!ON.me?'Pick a friend to join this table.':s.hostId===ON.me?'Tap Start when everyone is here.':`Waiting for ${hostName(s)} to start.`)}
   else{if((ON.shown==='lobby'||ON.shown===null)&&s.status!=='ended')closePanel();hardSync(s)}
   ON.shown=s.status}
 

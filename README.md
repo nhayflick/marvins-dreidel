@@ -2,14 +2,14 @@
 
 A 3D dreidel game on a pixel-art Carmel Beach, playable two ways:
 
-- **Online tables:** each game lives at its own link like `/g/taco-moon-42`. Players join with just a handle (no accounts), pick one of six friends (Marvin, Edgar, Jasper, Barney, Pickle, Taco), and take turns whenever they like. 2 to 5 seats. A turn that sits for 12 hours is skipped.
+- **Online tables:** each game lives at its own link like `/g/taco-moon-42`. Players join with just a handle (no accounts), pick one of six friends (Marvin, Edgar, Jasper, Barney, Pickle, Taco), and take turns whenever they like. Up to 5 players; the host starts the game. A turn that sits for 12 hours is skipped.
 - **Pass the phone:** the original single-device game, 2 to 4 friends.
 
 Hosted on the Cloudflare Workers free tier at https://play.marvinsdreidel.workers.dev.
 
 ## Rules
 
-Everyone starts with 10 gelt. Each night a candle is lit, everyone with gelt puts one in the pot, and each player takes one spin in seat order. Nun: nothing. Gimel: take the pot. Hei: take half, rounded up. Shin: put one in. After the eighth night the most gelt wins (ties share).
+Everyone starts with 10 gelt. Each night a candle is lit, everyone with gelt puts one in the pot and each player takes one spin. Nun: nothing. Gimel: take the pot. Hei: take half, rounded up. Shin: put one in. After the eighth night the most gelt wins (ties share).
 
 Online extras:
 
@@ -19,7 +19,7 @@ Online extras:
 - Each friend has one power per game. The player switches it on any time (`POST /arm {on}`); it stays on until its condition is met on one of their spins, then it's used up.
   Marvin, Puppy eyes: a Nun spins again. Edgar, Meant to do that: a Shin pays nothing. Jasper, Fetch!: takes 2 from the pot before the roll. Barney, Wise old owl: a Nun or Shin doesn't count, spin again. Pickle, It will pay: takes 1 from the leader after the spin. Taco, Second helping: a Hei takes the whole pot.
 
-Online, a full table starts by itself; any seated player can start early once two are seated. The server rolls every spin, and the client animates the dreidel to land on that letter, so everyone watching sees the same result.
+Online, a table is an open lobby: anyone with the link can sit down (up to 5) until the host taps Start, which needs at least 2 players. The server rolls every spin, and the client animates the dreidel to land on that letter, so everyone watching sees the same result.
 
 ## How it works
 
@@ -32,10 +32,10 @@ Online, a full table starts by itself; any seated player can start early once tw
 
 | Method | Path | Body | Notes |
 | --- | --- | --- | --- |
-| POST | `/api/games` | `{handle, character, seats}` | Creates a table, returns `{slug, playerId, token, state}` |
+| POST | `/api/games` | `{handle, character}` | Creates a table, returns `{slug, playerId, token, state}` |
 | GET | `/api/games/:slug` | | Public state; send `Authorization: Bearer <token>` to learn your `playerId` |
 | POST | `/api/games/:slug/join` | `{handle, character}` | Returns a seat token |
-| POST | `/api/games/:slug/start` | | Seated players only |
+| POST | `/api/games/:slug/start` | | Host only, 2 or more seated |
 | POST | `/api/games/:slug/spin` | `{str, dir}` | Your turn only; returns the rolled `face` |
 | POST | `/api/games/:slug/arm` | `{on}` | Switch your power on or off (any time while playing) |
 | GET | `/api/games/:slug/ws` | | WebSocket that pushes `{type:"state"}` on every change |

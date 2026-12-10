@@ -36,7 +36,7 @@ export class Api {
     return r.json;
   }
 
-  async create(handle: string, character: string, seats: number): Promise<Seat & { state: any }> {
+  async create(handle: string, character: string, seats = 5): Promise<Seat & { state: any }> {
     const j = await this.ok("", { body: { handle, character, seats } });
     return { slug: j.slug, playerId: j.playerId, token: j.token, handle, character, state: j.state };
   }
@@ -52,7 +52,8 @@ export class Api {
     const host = await this.create(names[0], chars[0], seats);
     const all = [host];
     for (let i = 1; i < n; i++) all.push(await this.join(host.slug, names[i], chars[i]));
-    if (n < seats) await this.ok(`/${host.slug}/start`, { body: {}, token: host.token });
+    void seats;
+    await this.ok(`/${host.slug}/start`, { body: {}, token: host.token }); // only the host starts
     return { slug: host.slug, seats: all, byId: Object.fromEntries(all.map((s) => [s.playerId, s])) as Record<string, Seat> };
   }
 

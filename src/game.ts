@@ -4,8 +4,8 @@
 // everyone with gelt puts one in the pot, and each friend takes one spin in seat order.
 // After the eighth night, whoever has the most gelt wins.
 //
-// Online additions: 2 to 5 seats, one friend per seat, and a player who doesn't spin
-// within 12 hours of their turn starting loses that spin (they're skipped).
+// Online additions: an open lobby (up to 5 join, the host starts with 2 or more), one friend per
+// player, a fresh spin order each night, and a player who doesn't spin within 12 hours is skipped.
 
 export const MIN_SEATS = 2;
 export const MAX_SEATS = 5;
@@ -124,13 +124,10 @@ function log(g: GameState, e: LogEntry) {
 export function newGame(opts: {
   slug: string;
   now: number;
-  seats: unknown;
+  seats?: unknown; // ignored: tables are open lobbies of up to MAX_SEATS
   host: { id: string; token: string; handle: unknown; character: unknown };
 }): GameState {
-  const seats = Number(opts.seats);
-  if (!Number.isInteger(seats) || seats < MIN_SEATS || seats > MAX_SEATS) {
-    throw new GameError(400, `Pick ${MIN_SEATS} to ${MAX_SEATS} seats`);
-  }
+  const seats = MAX_SEATS; // an open lobby: anyone with the link can sit down until it's full or the host starts
   const g: GameState = {
     slug: opts.slug,
     createdAt: opts.now,
@@ -155,7 +152,7 @@ export function join(
   p: { id: string; token: string; handle: unknown; character: unknown; now: number },
 ): Player {
   if (g.status !== "lobby") throw new GameError(409, "This game already started");
-  if (g.players.length >= g.seats) throw new GameError(409, "All the seats are taken");
+  if (g.players.length >= g.seats) throw new GameError(409, `The table is full (${MAX_SEATS} players)`);
   const handle = cleanHandle(p.handle);
   const character = cleanCharacter(p.character);
   if (g.players.some((x) => x.handle.toLowerCase() === handle.toLowerCase())) {
@@ -167,13 +164,12 @@ export function join(
   const player: Player = { id: p.id, token: p.token, handle, character, gelt: STARTING_GELT, joinedAt: p.now, skips: 0 };
   g.players.push(player);
   log(g, { t: p.now, kind: "join", playerId: p.id });
-  if (g.players.length === g.seats) start(g, p.id, p.now); // a full table starts on its own
   return player;
 }
 
 export function start(g: GameState, byPlayerId: string, now: number) {
   if (g.status !== "lobby") throw new GameError(409, "This game already started");
-  if (!g.players.some((p) => p.id === byPlayerId)) throw new GameError(403, "Only seated players can start");
+  if (byPlayerId !== g.hostId) throw new GameError(403, "Only the host can start the game");
   if (g.players.length < MIN_SEATS) throw new GameError(409, "Need at least 2 players");
   g.status = "playing";
   g.seats = g.players.length; // close the empty seats

@@ -39,31 +39,67 @@ async function seated(n: number, chars?: string[]) {
 const whoseTurn = async (t: { slug: string }, ps: Phone[], ids: string[]) => ps[ids.indexOf((await api.state(t.slug)).turnPlayerId)];
 
 describe("getting to the table", () => {
-  it("host makes a table in the app, a friend joins from the link, the full table starts on every phone", async () => {
+  it("host makes a table, friends join from the link, everyone waits until the host taps Start", async () => {
     const host = await open("/?new", { label: "host" });
+    expect(await host.page.locator("#sMinus").count()).toBe(0); // no seat counter any more
     await host.page.fill("#cH", "Nathan");
-    await host.page.click("#sMinus");
-    await host.page.click("#sMinus"); // 4 -> 2 seats
-    expect(await host.page.textContent("#sN")).toBe("2");
     await host.page.click('.fpb[data-id="taco"]');
     await host.page.click("#cGo");
     await host.page.waitForURL(/\/g\//);
     const slug = new URL(host.page.url()).pathname.split("/")[2];
-    const link = await host.page.inputValue(".share input");
-    expect(link).toContain(`/g/${slug}`);
+    expect(await host.page.inputValue(".share input")).toContain(`/g/${slug}`);
+    expect(await host.page.isDisabled("#lStart")).toBe(true); // alone
 
-    const sis = await open(`/g/${slug}`, { label: "sis" });
-    await sis.page.waitForSelector("#jH");
-    expect(await sis.page.isDisabled('.fpb[data-id="taco"]')).toBe(true); // taken
-    await sis.page.fill("#jH", "Sis");
-    await sis.page.click('.fpb[data-id="pickle"]');
-    await sis.page.click("#jGo");
+    const guests: Phone[] = [];
+    for (const [name, friend] of [["Sis", "pickle"], ["Kid", "jasper"]] as const) {
+      const g = await open(`/g/${slug}`, { label: name });
+      guests.push(g);
+      await g.page.waitForSelector("#jH");
+      expect(await g.page.isDisabled('.fpb[data-id="taco"]')).toBe(true); // taken
+      await g.page.fill("#jH", name);
+      await g.page.click(`.fpb[data-id="${friend}"]`);
+      await g.page.click("#jGo");
+      await g.page.waitForFunction(() => /Waiting for Nathan to start/.test(document.querySelector("#lNote")?.textContent || ""));
+      expect(await g.page.locator("#lStart").count()).toBe(0); // guests can't start
+    }
+    // every phone sees all three seated, and the game hasn't started
+    for (const p of [host, ...guests]) await p.page.waitForFunction(() => document.querySelectorAll("#onSeats li:not(.empty)").length === 3);
+    expect((await api.state(slug)).status).toBe("lobby");
+    expect(await host.page.textContent("#lStart")).toContain("Start the game with 3");
 
+    await host.page.click("#lStart");
     const s = await api.state(slug);
     expect(s.status).toBe("playing");
-    await host.inSync(api, slug, s.players[0].id);
-    await sis.inSync(api, slug, s.players[1].id);
-    expect((await host.screen()).names).toEqual(["Nathan", "Sis"]);
+    for (const [k, p] of [host, ...guests].entries()) await p.inSync(api, slug, s.players[k].id, 15000);
+    expect((await host.screen()).names).toEqual(["Nathan", "Sis", "Kid"]);
+  });
+
+  it("a guest whose phone was asleep in the lobby wakes up into the started game", async () => {
+    const h = await api.create("Nathan", "marvin");
+    const j = await api.join(h.slug, "Sis", "taco");
+    const sis = await open(`/g/${h.slug}`, { slug: h.slug, token: j.token, label: "sis" });
+    await sis.page.waitForFunction(() => /Waiting for Nathan/.test(document.querySelector("#lNote")?.textContent || ""));
+    await sis.freeze();
+    sis.zombie = true;
+    await api.ok(`/${h.slug}/start`, { body: {}, token: h.token });
+    sis.zombie = false;
+    await sis.thaw();
+    await sis.inSync(api, h.slug, j.playerId, 12000);
+  });
+
+  it("a full lobby: the sixth person is told it's full; a spot opens when a guest leaves", async () => {
+    const h = await api.create("Nathan", "marvin");
+    const tokens: string[] = [];
+    for (const [k, c] of ["edgar", "jasper", "barney", "pickle"].entries()) tokens.push((await api.join(h.slug, "P" + k, c)).token);
+    const late = await open(`/g/${h.slug}`, { label: "late" });
+    await late.page.waitForFunction(() => /full/.test(document.querySelector("#jGo")?.textContent || ""));
+    await api.ok(`/${h.slug}/leave`, { body: {}, token: tokens[1] });
+    await late.page.waitForFunction(() => !(document.querySelector("#jGo") as HTMLButtonElement)?.disabled, null, { timeout: 15000 });
+    await late.page.fill("#jH", "Late");
+    await late.page.click('.fpb[data-id="taco"]');
+    await late.page.click("#jGo");
+    await late.page.waitForFunction(() => /Waiting for Nathan/.test(document.querySelector("#lNote")?.textContent || ""));
+    expect((await api.state(h.slug)).players).toHaveLength(5);
   });
 
   it("a stranger with the link can watch but not spin", async () => {
@@ -76,12 +112,12 @@ describe("getting to the table", () => {
   });
 
   it("a lobby updates live as people sit down", async () => {
-    const h = await api.create("Nathan", "marvin", 3);
+    const h = await api.create("Nathan", "marvin");
     const host = await open(`/g/${h.slug}`, { slug: h.slug, token: h.token, label: "host" });
     await host.page.waitForSelector("#onSeats");
     await api.join(h.slug, "Sis", "taco");
     await host.page.waitForFunction(() => document.querySelectorAll("#onSeats li:not(.empty)").length === 2);
-    expect(await host.page.isVisible("#lStart")).toBe(true);
+    await host.page.waitForFunction(() => !(document.querySelector("#lStart") as HTMLButtonElement).disabled);
     await host.page.click("#lStart");
     await host.inSync(api, h.slug, h.playerId);
   });
