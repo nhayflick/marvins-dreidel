@@ -14,6 +14,10 @@ export const STARTING_GELT = 10;
 export const IDLE_SKIP_MS = 12 * 60 * 60 * 1000;
 export const MAX_LOG = 300;
 export const BONUS_NIGHTS = 2;
+/** Classic is the eight nights of Hanukkah; quick is a three-night game with one bonus night. */
+export const MODES = { classic: { nights: 8, bonus: 2 }, quick: { nights: 3, bonus: 1 } } as const;
+export type Mode = keyof typeof MODES;
+export const nightsOf = (g: { nights?: number }) => g.nights ?? NIGHTS;
 
 /** Bonus nights: "double" = everyone antes 2 and a Shin pays 2; "wild" = Hei counts as Gimel. */
 export type Bonus = "double" | "wild";
@@ -84,7 +88,9 @@ export interface GameState {
   hostId: string;
   players: Player[];
   pot: number;
-  night: number; // 1..8
+  night: number; // 1..nights
+  nights?: number; // 8 (classic) or 3 (quick); missing on games saved before quick mode = 8
+  mode?: Mode;
   turn: number; // index into players
   spunTonight?: number; // turns taken (or skipped) so far this night: an index into order
   order?: number[]; // tonight's spin order (player indices), shuffled at the start of each night
@@ -125,9 +131,11 @@ export function newGame(opts: {
   slug: string;
   now: number;
   seats?: unknown; // ignored: tables are open lobbies of up to MAX_SEATS
+  mode?: unknown; // "quick" for three nights, anything else is classic
   host: { id: string; token: string; handle: unknown; character: unknown };
 }): GameState {
   const seats = MAX_SEATS; // an open lobby: anyone with the link can sit down until it's full or the host starts
+  const mode: Mode = opts.mode === "quick" ? "quick" : "classic";
   const g: GameState = {
     slug: opts.slug,
     createdAt: opts.now,
@@ -137,6 +145,8 @@ export function newGame(opts: {
     players: [],
     pot: 0,
     night: 1,
+    nights: MODES[mode].nights,
+    mode,
     turn: 0,
     turnStartedAt: opts.now,
     winnerIds: [],
@@ -174,7 +184,7 @@ export function start(g: GameState, byPlayerId: string, now: number) {
   g.status = "playing";
   g.seats = g.players.length; // close the empty seats
   log(g, { t: now, kind: "start" });
-  g.bonus = pickBonusNights();
+  g.bonus = pickBonusNights(nightsOf(g), g.mode === "quick" ? MODES.quick.bonus : BONUS_NIGHTS);
   g.night = 1;
   startNight(g, now);
   g.turnStartedAt = now;
@@ -186,10 +196,10 @@ function rand(n: number): number {
   return b[0] % n;
 }
 
-function pickBonusNights(): Record<string, Bonus> {
-  const nights = [2, 3, 4, 5, 6, 7, 8];
+function pickBonusNights(total: number, count: number): Record<string, Bonus> {
+  const nights = Array.from({ length: total - 1 }, (_, i) => i + 2); // never night 1
   const out: Record<string, Bonus> = {};
-  for (let i = 0; i < BONUS_NIGHTS; i++) {
+  for (let i = 0; i < count && nights.length; i++) {
     const n = nights.splice(rand(nights.length), 1)[0];
     out[n] = rand(2) ? "double" : "wild";
   }
@@ -272,7 +282,7 @@ function advance(g: GameState, now: number) {
   for (;;) {
     g.spunTonight = (g.spunTonight ?? 0) + 1;
     if (g.spunTonight >= order.length) {
-      if (g.night >= NIGHTS) return finish(g, now);
+      if (g.night >= nightsOf(g)) return finish(g, now);
       g.night++;
       startNight(g, now);
       break;
@@ -424,6 +434,7 @@ export interface PublicState {
   pot: number;
   night: number;
   nights: number;
+  mode: Mode;
   turnPlayerId: string | null;
   order: string[]; // tonight's spin order, as player ids
   spunTonight: number; // how far through tonight's order we are
@@ -445,7 +456,8 @@ export function publicView(g: GameState, now: number): PublicState {
     players: g.players.map(({ token: _t, ...rest }) => rest),
     pot: g.pot,
     night: g.night,
-    nights: NIGHTS,
+    nights: nightsOf(g),
+    mode: g.mode ?? "classic",
     turnPlayerId: g.status === "playing" ? g.players[g.turn]?.id ?? null : null,
     order: g.status === "lobby" ? [] : ensureOrder(g).map((i) => g.players[i].id),
     spunTonight: g.spunTonight ?? 0,

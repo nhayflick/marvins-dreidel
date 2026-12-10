@@ -352,6 +352,39 @@ describe("leaving and ending", () => {
   });
 });
 
+describe("quick game", () => {
+  it("picked when making the table: 3 candles to go on every phone, plays to the finish in sync", async () => {
+    const host = await open("/?new", { label: "host" });
+    await host.page.fill("#cH", "Nathan");
+    await host.page.click('.mode[data-mode="quick"]');
+    expect(await host.page.getAttribute('.mode[data-mode="quick"]', "aria-checked")).toBe("true");
+    await host.page.click('.fpb[data-id="taco"]');
+    await host.page.click("#cGo");
+    await host.page.waitForURL(/\/g\//);
+    const slug = new URL(host.page.url()).pathname.split("/")[2];
+    expect(await host.page.textContent("#onC")).toContain("Quick game");
+    const hostTok = await host.page.evaluate((sl) => localStorage.getItem("dreidel-seat-" + sl), slug);
+    const sisSeat = await api.join(slug, "Sis", "pickle");
+    const sis = await open(`/g/${slug}`, { slug, token: sisSeat.token, label: "sis" });
+    await api.ok(`/${slug}/start`, { body: {}, token: hostTok! });
+    const st = await api.state(slug);
+    const pairs: [Phone, string][] = [[host, st.players[0].id], [sis, sisSeat.playerId]];
+    await allInSync(pairs, api, slug);
+    for (const p of [host, sis]) {
+      expect(await p.page.textContent("#nightT")).toContain("of 3");
+      expect(await p.page.$$eval("#pips i", (xs) => xs.length)).toBe(3);
+    }
+    const t = { slug, byId: { [st.players[0].id]: { token: hostTok } as any, [sisSeat.playerId]: sisSeat } };
+    await sis.freeze(); // Sis's phone sleeps through the last night
+    for (let i = 0; i < 4; i++) await api.spinCurrent(t as any, false, 0);
+    await allInSync([pairs[0]], api, slug, 20000);
+    for (let i = 0; i < 2; i++) await api.spinCurrent(t as any, false, 0);
+    await sis.thaw();
+    expect((await api.state(slug)).status).toBe("finished");
+    for (const p of [host, sis]) await p.page.waitForSelector("#fin.on", { timeout: 30000 });
+  });
+});
+
 describe("pass the phone", () => {
   it("still works offline-style on one phone", async () => {
     const p = await open("/", { label: "local" });

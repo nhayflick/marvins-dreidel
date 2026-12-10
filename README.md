@@ -13,6 +13,8 @@ Everyone starts with 10 gelt. Each night a candle is lit, everyone with gelt put
 
 Online extras:
 
+- Two game lengths, picked when making a table: Classic (8 nights) or Quick (3 nights, one bonus night).
+
 - The spin order is shuffled at the start of every night (shown on every phone).
 - When a spin empties the pot mid-night, everyone with gelt puts 1 back in.
 - Two bonus nights, picked at random from nights 2 to 8: Double gelt (ante 2, Shin pays 2) or Wild Gimel (Hei takes the whole pot).
@@ -32,9 +34,9 @@ Online, a table is an open lobby: anyone with the link can sit down (up to 5) un
 
 | Method | Path | Body | Notes |
 | --- | --- | --- | --- |
-| POST | `/api/games` | `{handle, character}` | Creates a table, returns `{slug, playerId, token, state}` |
+| POST | `/api/games` | `{handle, character, mode}` (`mode`: `classic` or `quick`) | Creates a table, returns `{slug, playerId, token, state}` |
 | GET | `/api/games/:slug` | | Public state; send `Authorization: Bearer <token>` to learn your `playerId` |
-| POST | `/api/games/:slug/join` | `{handle, character}` | Returns a seat token |
+| POST | `/api/games/:slug/join` | `{handle, character, mode}` (`mode`: `classic` or `quick`) | Returns a seat token |
 | POST | `/api/games/:slug/start` | | Host only, 2 or more seated |
 | POST | `/api/games/:slug/spin` | `{str, dir}` | Your turn only; returns the rolled `face` |
 | POST | `/api/games/:slug/arm` | `{on}` | Switch your power on or off (any time while playing) |

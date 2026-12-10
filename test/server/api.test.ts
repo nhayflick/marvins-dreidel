@@ -441,3 +441,22 @@ describe("test-only forced faces", () => {
     expect(r.state.pot).toBe(3);
   });
 });
+
+describe("quick mode over the API", () => {
+  it("a quick table plays 3 nights and finishes", async () => {
+    const h = await api.ok("", { body: { handle: "N", character: "marvin", mode: "quick" } });
+    expect(h.state.nights).toBe(3);
+    expect(h.state.mode).toBe("quick");
+    const g = await api.join(h.slug, "S", "taco");
+    await api.ok(`/${h.slug}/start`, { body: {}, token: h.token });
+    const t = { slug: h.slug, byId: { [h.playerId]: { token: h.token } as any, [g.playerId]: g } };
+    for (let i = 0; i < 6; i++) await api.spinCurrent(t as any, false, 0);
+    const s = await api.state(h.slug);
+    expect(s.status).toBe("finished");
+    expect(Object.keys(s.bonus)).toHaveLength(1);
+  });
+  it("unknown modes make a classic table", async () => {
+    const h = await api.ok("", { body: { handle: "N", character: "marvin", mode: "lightning" } });
+    expect(h.state.nights).toBe(8);
+  });
+});

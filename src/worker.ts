@@ -111,7 +111,7 @@ export class Game extends DurableObject<Env> {
         if (await this.load()) return json({ error: "exists" }, 409);
         const b = await body(req);
         const host = { id: newToken(6), token: newToken(), handle: b.handle, character: b.character };
-        const g = newGame({ slug: String(b.slug), now: this.now(), seats: b.seats, host });
+        const g = newGame({ slug: String(b.slug), now: this.now(), mode: b.mode, host });
         await this.save(g);
         return json({ slug: g.slug, playerId: host.id, token: host.token, state: publicView(g, this.now()) });
       }

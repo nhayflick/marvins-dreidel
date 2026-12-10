@@ -146,6 +146,8 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
 .fl{display:grid;gap:6px;margin-top:10px;font:500 15px Rubik,sans-serif;color:var(--sand)}
 .fl input,.share input{font:16px Rubik,system-ui,sans-serif;color:var(--ink);background:#14102a;border:2px solid var(--line);border-radius:8px;min-height:46px;padding:0 12px;width:100%}
 .fl input:focus,.share input:focus{outline:3px solid var(--gold);outline-offset:1px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mode{display:grid;gap:2px;padding:10px;border-radius:10px;border:2px solid var(--line);background:#14102a;color:var(--ink);text-align:left;font:500 14px Rubik,sans-serif}
+.mode b{font:700 18px Rubik,sans-serif;color:var(--sand)}.mode span{color:var(--muted)}.mode[aria-checked=true]{border-color:var(--coral);box-shadow:0 3px 0 #bb3d3e}
 .stepper{display:flex;align-items:center;gap:12px}.stepper button{width:52px;height:52px;border-radius:10px;border:2px solid var(--line);background:#14102a;font:700 28px/1 Rubik,sans-serif;color:var(--sand)}
 .stepper button:disabled{opacity:.35;cursor:default}.stepper output{min-width:2ch;text-align:center;font:700 32px/1 Rubik,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}.stepper span{color:var(--muted);font-size:15px}
 .fp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -329,13 +331,23 @@ let skin=0;try{skin=+localStorage.getItem('dreidel-skin')||0}catch(e){}if(!(skin
 // dreidel faces: Marvin photos in frames over the chosen skin
 const faceCanvases=LET.map(()=>document.createElement('canvas'));let photos=null;
 photos=LET.map(l=>{const im=new Image();im.onload=()=>{drawFaces();if(typeof faceTex!=='undefined')faceTex.forEach(t=>t.needsUpdate=true)};im.src=l.img;return im});
+const FACE_BG=['#2f9c95','#f2a93b','#ef6f5e','#7a5cc4']; // Nun, Gimel, Hei, Shin
 function drawFaces(){faceCanvases.forEach((c,i)=>{c.width=c.height=512;const g=c.getContext('2d');
+  // the chosen skin shows as the frame around the face
   const sk=typeof SKINS!=='undefined'&&SKINS[skin]&&SKINS[skin].im;if(sk&&sk.complete&&sk.naturalWidth)g.drawImage(sk,0,0,512,512);else{g.fillStyle='#379798';g.fillRect(0,0,512,512)}
-  const im=photos&&photos[i];if(im&&im.complete&&im.naturalWidth)g.drawImage(im,48,48,416,416);
+  // a bold colour field for the letter
+  const grd=g.createRadialGradient(256,230,40,256,256,300);grd.addColorStop(0,'#ffffff33');grd.addColorStop(1,'#00000022');
+  g.fillStyle=FACE_BG[i];g.fillRect(48,48,416,416);g.fillStyle=grd;g.fillRect(48,48,416,416);
   g.strokeStyle='#ffebc9';g.lineWidth=12;g.strokeRect(44,44,424,424);g.strokeStyle='#14102a';g.lineWidth=8;g.strokeRect(8,8,496,496);
-  g.beginPath();g.arc(112,400,74,0,7);g.fillStyle='#117c80';g.fill();g.lineWidth=8;g.strokeStyle='#ffebc9';g.stroke();
-  g.font='700 104px "Frank Ruhl Libre", "Times New Roman", serif';g.textAlign='center';g.textBaseline='middle';
-  g.fillStyle='#ffcd7c';g.fillText(LET[i].h,112,408)})}
+  // the Hebrew letter, big, cream with a dark outline and a drop shadow
+  g.font='700 330px "Frank Ruhl Libre", "Times New Roman", serif';g.textAlign='center';g.textBaseline='middle';
+  g.lineJoin='round';g.fillStyle='#14102a99';g.fillText(LET[i].h,286,276);
+  g.lineWidth=18;g.strokeStyle='#14102a';g.strokeText(LET[i].h,272,262);g.fillStyle='#fff5e1';g.fillText(LET[i].h,272,262);
+  // Marvin's portrait in the small circle
+  const cx=112,cy=400,r=74,im=photos&&photos[i];
+  g.save();g.beginPath();g.arc(cx,cy,r,0,7);g.closePath();g.clip();g.fillStyle='#14102a';g.fillRect(cx-r,cy-r,2*r,2*r);
+  if(im&&im.complete&&im.naturalWidth){const sz=Math.min(im.naturalWidth,im.naturalHeight);g.drawImage(im,(im.naturalWidth-sz)/2,(im.naturalHeight-sz)/2,sz,sz,cx-r,cy-r,2*r,2*r)}
+  g.restore();g.beginPath();g.arc(cx,cy,r,0,7);g.lineWidth=9;g.strokeStyle='#ffebc9';g.stroke();g.beginPath();g.arc(cx,cy,r+6,0,7);g.lineWidth=4;g.strokeStyle='#14102a';g.stroke()})}
 const faceTex=faceCanvases.map(c=>{const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t});
 drawFaces();faceTex.forEach(t=>t.needsUpdate=true);
 if(document.fonts&&document.fonts.load){Promise.race([document.fonts.load('700 168px "Frank Ruhl Libre"','נגהש'),new Promise(r=>setTimeout(r,2500))]).then(()=>{drawFaces();faceTex.forEach(t=>t.needsUpdate=true)}).catch(()=>{})}
@@ -633,6 +645,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.st
 
 // timings; the browser tests shrink these through window.__DREIDEL_TEST
 const TM=Object.assign({stale:50000,wake:25000,ping:20000,poll:30000,hold:3600,speed:1,order:4200},window.__DREIDEL_TEST||{});
+// the spin and the fall to a face play 50% faster than the original artifact
+const SPIN_FAST=1.5;
 // dreidel motion
 const D={mode:'hold',x:0,z:0,y:.4,phi:0,th:0,s:0,w:0,w0:1,dir:1,t:0,th0:0,s0:0,sT:0,v0:0,lift:.4};
 const FALL=.75,q=Math.PI/2;
@@ -657,7 +671,7 @@ function step(dt,T){
 
 let last=performance.now(),T=0;const ctr=new THREE.Vector3();
 function loop(now){const rdt=Math.min(.05,(now-last)/1000);last=now;T+=rdt;
-  step((D.mode==='fall'&&!reduce?rdt*.55:rdt)*TM.speed,T);world(rdt,T);updParts(rdt);
+  step((D.mode==='fall'&&!reduce?rdt*.55:rdt)*TM.speed*(D.mode==='spin'||D.mode==='fall'?SPIN_FAST:1),T);world(rdt,T);updParts(rdt);
   spin.localToWorld(ctr.set(0,1.1,0));
   if(D.mode==='rest'&&!reduce){const m=Math.min(K,1.4);wantTgt.copy(ctr);wantPos.set(ctr.x+Math.cos(D.phi)*3.2*m,ctr.y+5.6*m,ctr.z-Math.sin(D.phi)*3.2*m)}
   else if(finaleOn){wantTgt.set(0,4,-14);wantPos.set(0,3.2*K,8*K)}
@@ -673,12 +687,14 @@ const say=t=>{$('#msg').textContent=t};
 $('#pips').innerHTML='<i></i>'.repeat(8);
 const boardHTML=()=>CAST.map(c=>{const me=ONLINE&&ONLINE.active()&&c.pid&&c.pid===ONLINE.me;
   return `<div class="pl${me?' me':''}" id="pl-${c.id}"><img class="cr" src="assets/crown.png" alt=""><span class="av" style="background-position:${c.i*20}% 0"></span><span class="nm">${ONLINE&&ONLINE.active()&&c.handle?esc(c.handle):c.name}</span><b>${c.g}</b><span class="dl" aria-hidden="true"></span>${me?'<span class="you">YOU</span>':''}<span class="ord" hidden></span><span class="arm" hidden title="Power switched on">★</span></div>`}).join('');
-function updNights(){const BN=bonusMap();$('#nightT').textContent=`Night ${night} of 8`+(BN[night]?` · ★ ${BONUS_TXT[BN[night]][0]}`:'');document.querySelectorAll('#pips i').forEach((p,i)=>{p.classList.toggle('on',i<night);p.classList.toggle('bn',!!BN[i+1])});$('#potN').textContent=pot;coins.forEach((m,i)=>m.visible=i<pot)}
+let NN=8; // nights in this game: 8 classic, 3 quick
+function setNights(n){n=n||8;if(n===NN&&$('#pips').children.length===n)return;NN=n;$('#pips').innerHTML='<i></i>'.repeat(n)}
+function updNights(){const BN=bonusMap();$('#nightT').textContent=`Night ${night} of ${NN}`+(BN[night]?` · ★ ${BONUS_TXT[BN[night]][0]}`:'');document.querySelectorAll('#pips i').forEach((p,i)=>{p.classList.toggle('on',i<night);p.classList.toggle('bn',!!BN[i+1])});$('#potN').textContent=pot;coins.forEach((m,i)=>m.visible=i<pot)}
 function updBoard(){const mx=Math.max(...CAST.map(c=>c.g)),all=CAST.every(c=>c.g===mx);
   CAST.forEach(c=>{const e=$('#pl-'+c.id);e.querySelector('b').textContent=c.g;e.classList.toggle('on',c===cur()&&!finaleOn);e.classList.toggle('lead',!all&&c.g===mx);e.setAttribute('aria-label',`${c.handle?c.handle+' as ':''}${c.name}: ${c.g} gelt${c===cur()&&!finaleOn?', spinning now':''}`)})}
 function delta(c,n){if(!n)return;const e=$('#pl-'+c.id+' .dl');e.textContent=(n>0?'+':'−')+Math.abs(n);e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
 function ante(){CAST.forEach(c=>{if(c.g>0){c.g--;pot++;delta(c,-1)}});updBoard();updNights()}
-function lightCandles(){flames.forEach(f=>{const k=litOrder.indexOf(f.userData.i);const on=f.userData.i===0||k>-1&&k<night;if(on&&!f.visible)f.userData.pop=1;f.visible=on});NIGHT.target=(night-1)/7}
+function lightCandles(){const lit=NN===8?night:Math.round(night*8/NN);flames.forEach(f=>{const k=litOrder.indexOf(f.userData.i);const on=f.userData.i===0||k>-1&&k<lit;if(on&&!f.visible)f.userData.pop=1;f.visible=on});NIGHT.target=NN>1?(night-1)/(NN-1):1}
 let toastT=0;
 const NUN={pickle:'Pickle glares at the dreidel. It will pay.',taco:'Taco sighs and melts into a puddle.',marvin:'Not even with those puppy eyes.',edgar:'Edgar meant to do that.',jasper:'His tail is still wagging, though.',barney:'Barney blinks, unimpressed.'};
 function toast(f,c,d){const L=LET[f],pic=$('#tI');pic.src=c.id==='marvin'?L.img:`assets/av-${c.id}.png`;pic.classList.toggle('pix',c.id!=='marvin');$('#tG').textContent=L.h;
@@ -809,14 +825,18 @@ function showHome(){ready=false;$('#spin').disabled=true;say('Pick how you want 
 
 function showCreate(){panel(`<h2>New table</h2>
   <label class="fl">Your handle<input id="cH" maxlength="20" autocomplete="nickname" value="${esc(ls.get('dreidel-handle')||'')}" placeholder="What should friends call you?"></label>
+  <p class="sub" id="modeL">Game length</p><div class="modes" role="radiogroup" aria-labelledby="modeL">
+    <button type="button" class="mode" role="radio" data-mode="classic" aria-checked="${ON.mode!=='quick'}"><b>Classic</b><span>8 nights, like Hanukkah</span></button>
+    <button type="button" class="mode" role="radio" data-mode="quick" aria-checked="${ON.mode==='quick'}"><b>Quick</b><span>3 nights</span></button></div>
   <p class="sub">Your friend</p>${friendPicker([])}
   <p class="err" role="alert"></p>
   <button class="go" id="cGo">Make the table</button><button class="go alt" id="cBack">Back</button>
   <p class="fine">Anyone with the link can sit down, up to 5 players. You start the game when everyone's in.</p>`);
   wirePicker([]);
+  OC.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{audio();ON.mode=b.dataset.mode;OC.querySelectorAll('.mode').forEach(x=>x.setAttribute('aria-checked',x===b))});
   $('#cBack').onclick=showHome;
   $('#cGo').onclick=async()=>{const handle=$('#cH').value.trim();if(!handle)return err('Pick a handle first.');if(!ON.pick)return err('Pick your friend.');
-    $('#cGo').disabled=true;try{const j=await api('',{handle,character:ON.pick});ls.set('dreidel-handle',handle);
+    $('#cGo').disabled=true;try{const j=await api('',{handle,character:ON.pick,mode:ON.mode==='quick'?'quick':'classic'});ls.set('dreidel-handle',handle);
       ls.set(seatKey(j.slug),j.token);rememberGame(j.slug);history.pushState(null,'','/g/'+j.slug);enter(j.slug,j.token,j.playerId,j.state)}
     catch(e){err(e.message);$('#cGo').disabled=false}}}
 
@@ -831,7 +851,7 @@ function showLobby(s){const seated=!!ON.me;const link=location.origin+'/g/'+s.sl
       <p class="fine" id="lNote"></p><p class="err" role="alert"></p>${s.hostId===ON.me?'<button class="go" id="lStart">Start the game</button>':''}<button class="go alt" id="lMenu">${s.hostId===ON.me?'End table':'Leave table'}</button>`
     :`<label class="fl">Your handle<input id="jH" maxlength="20" autocomplete="nickname" value="${esc(ls.get('dreidel-handle')||'')}"></label>
       <p class="sub">Your friend</p>${friendPicker(taken)}<p class="err" role="alert"></p><button class="go" id="jGo">Take a seat</button>`}
-    <p class="fine">Everyone starts with 10 gelt. Eight nights, one spin each per night. A turn is skipped if it sits for 12 hours.</p>`);
+    <p class="fine">${s.mode==='quick'?'Quick game: three nights.':'Classic game: eight nights.'} Everyone starts with 10 gelt and spins once a night. A turn is skipped if it sits for 12 hours.</p>`);
     if(seated){$('#lCopy').onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Marvin's Dreidel",text:'Come spin the dreidel with me',url:link});else{await navigator.clipboard.writeText(link);$('#lCopy').textContent='Copied!'}}catch(e){}};
       $('#lMenu').onclick=()=>{ON.menu();$('#menuS').classList.add('on')};
       if($('#lStart'))$('#lStart').onclick=async()=>{ON.starting=true;$('#lStart').disabled=true;try{const j=await api('/'+ON.slug+'/start',{});ingest(j.state)}catch(e){err(e.message);$('#lStart').disabled=false}finally{ON.starting=false}}}
@@ -853,13 +873,13 @@ function setCast(ps){const key=ps.map(p=>p.character).join();
   if(same)ON.flash=CAST.map((c,k)=>c.g-old[k]);else ON.flash=null;
   const bk=key+ps.map(p=>p.handle).join()+'|'+(ON.me||'');if(!$('#board').children.length||$('#board').dataset.key!==bk){$('#board').innerHTML=boardHTML();$('#board').dataset.key=bk}}
 
-function hardSync(s){setCast(s.players);pot=s.pot;night=s.night;const ti=s.players.findIndex(p=>p.id===s.turnPlayerId);if(ti>=0)turn=ti;
+function hardSync(s){setCast(s.players);setNights(s.nights);pot=s.pot;night=s.night;const ti=s.players.findIndex(p=>p.id===s.turnPlayerId);if(ti>=0)turn=ti;
   lightCandles();updBoard();updNights();orderBadges(s);refillNews(s);CAST.forEach((c,k)=>{const e=$('#pl-'+c.id);if(e)e.classList.toggle('gone',!!c.gone);if(ON.flash&&ON.flash[k])delta(c,ON.flash[k])});ON.flash=null;
   if(s.status==='finished'){document.title="Marvin's Dreidel";forget(s.slug);if(!finaleOn)finale();return}
   if(s.status==='ended'){document.title="Marvin's Dreidel";showEnded(s);return}
   const c=cur(),mine=c&&c.pid===ON.me;ready=!!mine;$('#spin').disabled=!ready;
   $('#spin').textContent=mine?`Spin for ${c.name}`:`${c.handle}'s turn`;turnMsg();nightNews(s);powUI();
-  if(mine&&s.night===8){const me=s.players.find(p=>p.id===ON.me);if(me&&!me.powerUsed&&!me.armed)say($('#msg').textContent+` Last night: your ${POWERS[me.character][0]} is still unused.`)}
+  if(mine&&s.night===s.nights){const me=s.players.find(p=>p.id===ON.me);if(me&&!me.powerUsed&&!me.armed)say($('#msg').textContent+` Last night: your ${POWERS[me.character][0]} is still unused.`)}
   document.title=(mine?'● Your turn · ':'')+"Marvin's Dreidel"}
 const LOW_MS=4*3600*1000,NUDGE_MS=30*60*1000;
 // tonight's spin order on the scoreboard: 1, 2, 3..., faded once they've spun; a star when a power is switched on
@@ -883,7 +903,7 @@ let orderT=[];function showOrder(s,head,sub){const ids=s.order||[];if(!ids.lengt
 function powUI(){const b=$('#pow'),s=ON.state,me=s&&s.players.find(p=>p.id===ON.me);
   const show=!!(s&&s.status==='playing'&&me&&!me.left&&!me.powerUsed);
   if(!show){b.hidden=true;b.setAttribute('aria-pressed','false');return}
-  const P=POWERS[me.character],on=!!me.armed,last=s.night===8;b.hidden=false;b.setAttribute('aria-pressed',String(on));b.classList.toggle('last',last);
+  const P=POWERS[me.character],on=!!me.armed,last=s.night===s.nights;b.hidden=false;b.setAttribute('aria-pressed',String(on));b.classList.toggle('last',last);
   b.textContent=on?`★ ${P[0]} is on`:last?`★ Last night! Switch on ${P[0]}`:`★ Switch on ${P[0]}`;b.title=P[1];b.disabled=!!ON.arming}
 $('#pow').onclick=async()=>{audio();const s=ON.state,me=s&&s.players.find(p=>p.id===ON.me);if(!me||ON.arming)return;const on=!me.armed,P=POWERS[me.character];
   ON.arming=true;me.armed=on;powUI();orderBadges(s);
@@ -892,7 +912,7 @@ $('#pow').onclick=async()=>{audio();const s=ON.state,me=s&&s.players.find(p=>p.i
 let bannerT=0;function banner(t,d){$('#bnT').textContent=t;$('#bnD').textContent=d;$('#banner').classList.add('on');clearTimeout(bannerT);bannerT=setTimeout(()=>$('#banner').classList.remove('on'),4200)}
 function nightNews(s){if(ON.newsNight===s.night)return;const first=ON.newsNight==null;ON.newsNight=s.night;const b=(s.bonus||{})[s.night];const ne=[...s.log].reverse().find(e=>e.kind==='night'&&e.night===s.night),ante=ne&&ne.ante||(b==='double'?2:1);
   const fresh=ne&&gidx(s,s.log.indexOf(ne))>=(ON.enterSeq||0);if(first&&!fresh){if(b)banner(`★ Night ${s.night}: ${BONUS_TXT[b][0]}`,BONUS_TXT[b][1]);return}
-  const unused=s.night===8?s.players.filter(p=>!p.left&&!p.powerUsed):[];
+  const unused=s.night===s.nights?s.players.filter(p=>!p.left&&!p.powerUsed):[];
   const sub=(b?`<span class="bn">★ ${BONUS_TXT[b][0]}:</span> ${esc(BONUS_TXT[b][1])}<br>`:'')+`Everyone puts ${ante} in the pot.`+
     (unused.length?`<br><span class="bn">Last night for powers:</span> ${unused.map(p=>esc(p.handle)+' ('+esc(POWERS[p.character][0])+')').join(', ')}`:'');
   showOrder(s,`Night ${s.night}: who spins first?`,sub)}
@@ -1015,7 +1035,7 @@ ON.boot=()=>{if(!PATH){if(/[?&]new\b/.test(location.search))showCreate();else sh
   api('/'+slug).then(j=>{if(!j.playerId&&ON.token)ON.token=null;const meP=j.state.players.find(p=>p.id===j.playerId);if(meP&&meP.left){j.playerId=null;ON.token=null}if(j.playerId)rememberGame(slug);enter(slug,ON.token,j.playerId,j.state)})
     .catch(e=>panel(`<h2>No table here</h2><p>${esc(e.message)}</p><button class="go" id="nNew">Make a new table</button>`)||($('#nNew').onclick=()=>{location.href='/?new'}))};
 ON.spin=spinOnline;
-if(window.__DREIDEL_TEST)window.__dreidel={state:()=>ON.state,me:()=>ON.me,ws:()=>ON.ws,busy:()=>!!(ON.busy||ON.spinning),lastSeq:()=>ON.lastSeq};
+if(window.__DREIDEL_TEST)window.__dreidel={state:()=>ON.state,me:()=>ON.me,ws:()=>ON.ws,busy:()=>!!(ON.busy||ON.spinning),lastSeq:()=>ON.lastSeq,faces:()=>faceCanvases.map(c=>c.toDataURL())};
 ON.active=()=>!!ON.slug;
 
 
