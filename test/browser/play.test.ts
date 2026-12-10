@@ -136,6 +136,10 @@ describe("small phones", () => {
       return r.top >= 0 && r.bottom <= innerHeight;
     });
   it("the main button is on screen without scrolling; Start stays greyed out until a friend sits, even on a backgrounded phone", async () => {
+    const home = await open("/", { label: "home", viewport: SE });
+    await home.page.waitForSelector("#hOn");
+    expect(await home.page.locator("#onC .fine").count()).toBe(0); // no small print under the buttons
+    expect(await onScreen(home, "#hLocal")).toBe(true);
     const host = await open("/?new", { label: "host", viewport: SE });
     await host.page.waitForSelector("#cGo");
     expect(await onScreen(host, "#cGo")).toBe(true);

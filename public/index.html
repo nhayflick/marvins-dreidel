@@ -844,8 +844,7 @@ function showHome(){ready=false;$('#spin').disabled=true;say('Pick how you want 
   panel(`<h2>Marvin's Dreidel</h2><p>Spin for gelt with Marvin and friends on Carmel Beach.</p>
   <button class="go" id="hOn">Play online with friends</button>
   <button class="go alt" id="hLocal">Pass the phone</button>
-  ${games.length?`<p class="sub">Your tables</p><ul class="mine">${games.map(g=>`<li><a href="/g/${g.slug}">${g.slug}</a></li>`).join('')}</ul>`:''}
-  <p class="fine">Online tables live at their own link. Share it, everyone picks a friend, and you each spin whenever you like. A turn is skipped if it sits for 12 hours.</p>`);
+  ${games.length?`<p class="sub">Your tables</p><ul class="mine">${games.map(g=>`<li><a href="/g/${g.slug}">${g.slug}</a></li>`).join('')}</ul>`:''}`);
   $('#hOn').onclick=()=>{audio();showCreate()};$('#hLocal').onclick=()=>{audio();closePanel();openSelect()}}
 
 function showCreate(){panel(`<button type="button" class="backlink" id="cBack">‹ Back</button><h2>New table</h2>
