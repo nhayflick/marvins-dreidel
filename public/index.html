@@ -63,12 +63,16 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
 .rules .pic{width:64px;height:64px}.rules .pic i{width:30px;height:30px;font-size:18px}
 .sheet{position:absolute;inset:0;background:rgba(20,12,40,.62);display:none;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));overflow:auto;z-index:5}
 .sheet.on{display:flex}
-#fin{align-items:flex-start;justify-content:flex-end;background:none;padding-top:max(84px,env(safe-area-inset-top))}
-#fin .card{width:min(400px,100%);padding:16px 18px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;animation:drop .5s cubic-bezier(.2,1.4,.5,1)}
+#fin{flex-direction:column;align-items:flex-end;justify-content:flex-start;background:none;padding-top:max(12px,env(safe-area-inset-top));pointer-events:none}#fin>*{pointer-events:auto}
+#fin .card{position:relative;width:min(400px,100%);padding:16px 18px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;animation:drop .5s cubic-bezier(.2,1.4,.5,1)}
 #fin .card>p,#fin .card>button,#fin .card>ol{grid-column:1/-1}
-#fin h2{font-size:24px;margin:0}#fin p{margin:6px 0 0}#fin .go{margin-top:12px}
+#fin h2{font-size:24px;margin:0;padding-right:34px}#fin p{margin:6px 0 0}#fin .go{margin-top:12px}
 @keyframes drop{from{transform:translateY(-30px);opacity:0}}
-@media(max-width:600px){#fin{justify-content:center;padding-top:max(150px,env(safe-area-inset-top))}}
+@media(max-width:600px){#fin{align-items:center}}
+.finmin{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:8px;border:2px solid var(--line);background:#14102a;color:var(--ink);font:700 22px/1 Rubik,sans-serif;cursor:pointer}
+.finpill{display:none;align-items:center;gap:10px;min-height:44px;padding:6px 8px 6px 16px;border-radius:999px;border:2px solid var(--gold);background:rgba(20,16,42,.94);color:var(--sand);font:700 16px Rubik,sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.35);cursor:pointer;animation:drop .35s ease-out}
+.finpill b{padding:6px 12px;border-radius:999px;background:var(--coral);color:var(--plum);font-size:14px}
+#fin.min{justify-content:flex-end;align-items:center;padding-bottom:max(18px,env(safe-area-inset-bottom))}#fin.min .card{display:none}#fin.min .finpill{display:inline-flex}
 .card{background:#1e1a4a;border:2px solid var(--line);border-radius:14px;padding:22px;width:min(460px,100%);max-height:100%;overflow:auto;box-shadow:6px 6px 0 rgba(250,119,92,.4),0 30px 60px rgba(10,5,30,.5)}
 .card h2{margin:0 0 6px;font:700 30px/1.08 "Pixelify Sans",Rubik,sans-serif;color:var(--sand);text-shadow:2px 2px 0 var(--coral)}
 .card p{margin:6px 0 14px;color:var(--muted)}
@@ -229,7 +233,7 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
   .spin{min-height:50px;font-size:21px}.pow{min-height:34px;font-size:14px;padding:0 12px}
   .toast{padding:8px 14px 8px 8px;gap:10px}.pic{width:68px;height:68px}.pic i{width:30px;height:30px;font-size:19px}.toast b{font-size:18px}.toast span{font-size:14px}
   .card{padding:18px}.card h2{font-size:26px}.seats li{padding:3px 8px}.seats li.empty{min-height:40px}.seats img{width:28px;height:28px}
-  #fin{padding-top:max(120px,env(safe-area-inset-top))}#fin .card{padding:12px 14px}#fin img#finImg{width:72px;height:72px}
+  #fin .card{padding:12px 14px}#fin img#finImg{width:72px;height:72px}
   .order .oc{padding:12px 12px 14px}.order h2{font-size:22px}.order p{margin:4px 0 8px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -288,12 +292,13 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
   </div></div>
   <div class="sheet" id="onS"><div class="card" id="onC" aria-live="polite"></div></div>
   <div class="sheet" id="fin"><div class="card fin">
+    <button type="button" class="finmin" id="finMin" aria-label="Minimize results" title="Minimize">–</button>
     <img id="finImg" alt="">
     <h2 id="finH">Chag sameach from Carmel!</h2>
     <p id="finP"></p>
     <ol class="st" id="standings" aria-label="Final gelt"></ol>
     <button class="go" id="again">Play again</button>
-  </div></div>
+  </div><button type="button" class="finpill" id="finPill" aria-label="Show results"><span id="finPillT"></span><b>Show results ›</b></button></div>
 </div>
 
 <script src="vendor/three-r128.min.js"></script>
@@ -751,7 +756,7 @@ function nextTurn(){if(finaleOn)return;pending=false;if(D.mode==='rest')D.mode='
   setTimeout(()=>{if(ready&&D.mode!=='spin'&&D.mode!=='fall')choirStart()},700)}
 const names=a=>a.length<3?a.map(c=>c.name).join(' and '):a.slice(0,-1).map(c=>c.name).join(', ')+' and '+a[a.length-1].name;
 const pn=c=>ONLINE&&ONLINE.active()&&c.handle?c.handle:c.name,pnames=a=>a.length<3?a.map(pn).join(' and '):a.slice(0,-1).map(pn).join(', ')+' and '+pn(a[a.length-1]);
-function finale(){finaleOn=true;ready=false;$('#spin').disabled=true;document.body.classList.add('party');D.mode='hold';
+function finale(){finaleOn=true;ready=false;$('#spin').disabled=true;$('#spin').textContent='Game over';document.body.classList.add('party');D.mode='hold';
   const live=CAST.filter(c=>!c.gone),mx=Math.max(...live.map(c=>c.g)),W=live.filter(c=>c.g===mx);
   CAST.forEach(c=>{c.goal=null;act(c,c===W[0]?'zoom':W.includes(c)?'dig':'eyes')});W[0].run=0;updBoard();
   choirStop();fanfare();if(ac)voice(W[0],ac.currentTime+1.4);let n=0;const fire=()=>{if(!finaleOn||n++>14)return;firework();if(Math.random()<.5)setTimeout(firework,250);setTimeout(fire,500+Math.random()*400)};fire();
@@ -759,10 +764,12 @@ function finale(){finaleOn=true;ready=false;$('#spin').disabled=true;document.bo
   $('#finImg').src=`assets/winner-${W[0].id}.png`;$('#finImg').alt=`${W[0].name} wearing a crown`;
   const onl=ONLINE&&ONLINE.active()&&W[0].handle;
   $('#finH').textContent=W.length>1?`${pnames(W)} tie!`:`${pn(W[0])} wins Hanukkah!`;
-  $('#finP').textContent=W.length>1?`They share the crown with ${mx} gelt each. All eight candles are lit over the Pacific.`:(onl?`All eight candles are lit, and ${W[0].handle} and ${W[0].name} ${W[0].kind} are taking a victory lap of Carmel Beach with ${mx} gelt.`:`All eight candles are lit, and ${W[0].name} ${W[0].kind} is taking a victory lap of Carmel Beach with ${mx} gelt.`);
+  const lit=`All ${['','one','two','three','four','five','six','seven','eight'][NN]||NN} candles are lit`;
+  $('#finP').textContent=W.length>1?`They share the crown with ${mx} gelt each. ${lit} over the Pacific.`:(onl?`${lit}, and ${W[0].handle} and ${W[0].name} ${W[0].kind} are taking a victory lap of Carmel Beach with ${mx} gelt.`:`${lit}, and ${W[0].name} ${W[0].kind} is taking a victory lap of Carmel Beach with ${mx} gelt.`);
   $('#standings').innerHTML=[...CAST].sort((a,b)=>b.g-a.g).map(c=>`<li><img src="assets/av-${c.id}.png" alt=""><span>${c.handle?esc(c.handle):c.name}</span><b>${c.g}</b></li>`).join('');
-  say(W.length>1?`${pnames(W)} tie!`:`${pn(W[0])} wins!`);
+  say(W.length>1?`${pnames(W)} tie!`:`${pn(W[0])} wins!`);$('#finPillT').textContent=W.length>1?`🏆 ${pnames(W)} tie`:`🏆 ${pn(W[0])} wins`;$('#fin').classList.remove('min');
   setTimeout(()=>{if(finaleOn){$('#fin').classList.add('on');$('#again').focus({preventScroll:true})}},5200)}
+$('#finMin').onclick=()=>{$('#fin').classList.add('min');$('#finPill').focus({preventScroll:true})};$('#finPill').onclick=()=>{$('#fin').classList.remove('min');$('#again').focus({preventScroll:true})};
 function newGame(ids){finaleOn=false;pending=false;clearTimeout(backT);document.body.classList.remove('party');$('#fin').classList.remove('on');
   ROSTER.forEach(c=>c.spr.visible=false);CAST=ids.map(id=>ROSTER.find(c=>c.id===id));
   CAST.forEach((c,k)=>{const sl=SLOTS[USE[CAST.length][k]];c.slot=sl[0];c.sz=sl[1];c.x=c.slot*2.4;c.z=c.sz;c.fy=0;c.spr.visible=true;c.spr.scale.set(2,2,1);c.g=10;c.goal=null;act(c,'idle')});

@@ -128,7 +128,7 @@ export class Phone {
         pot: s.pot,
         seq: s.seq,
         spinEnabled: s.status === "playing" && myId === s.turnPlayerId,
-        turnText: s.status !== "playing" ? null : myId === s.turnPlayerId ? "Spin for" : `${turn.handle}'s turn`,
+        turnText: s.status === "finished" || s.status === "ended" ? "Game over" : s.status !== "playing" ? null : myId === s.turnPlayerId ? "Spin for" : `${turn.handle}'s turn`,
       };
       const got = { gelt: sc.gelt, night: sc.night, pot: sc.pot, seq: sc.seq, spinEnabled: sc.spinEnabled, turnText: want.turnText && sc.spin.startsWith(want.turnText) ? want.turnText : sc.spin };
       if (!busy && JSON.stringify(got) === JSON.stringify(want)) return s;

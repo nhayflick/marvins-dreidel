@@ -467,6 +467,33 @@ describe("quick game", () => {
     await sis.thaw();
     expect((await api.state(slug)).status).toBe("finished");
     for (const p of [host, sis]) await p.page.waitForSelector("#fin.on", { timeout: 30000 });
+    const fin = (await api.state(slug)).players as { id: string; handle: string; gelt: number }[];
+    const top = Math.max(...fin.map((x) => x.gelt));
+    for (const p of [host, sis]) {
+      // the winner card sits at the top so the beach party below stays in view
+      const r = await p.page.$eval("#fin .card", (c) => [c.getBoundingClientRect().top, c.getBoundingClientRect().bottom, innerHeight]);
+      expect(r[0]).toBeLessThan(40);
+      expect(r[1]).toBeLessThan(r[2] * 0.75);
+      expect(await p.page.textContent("#finP")).toContain("three candles");
+      expect(await p.page.textContent("#finP")).not.toContain("eight");
+      // every phone shows the server's final gelt
+      for (const pl of fin) expect(await p.page.textContent("#standings")).toContain(`${pl.handle}${pl.gelt}`);
+    }
+    // minimize on one phone: card folds to a pill, the other phone is untouched
+    await host.page.click("#finMin");
+    expect(await host.page.isVisible("#fin .card")).toBe(false);
+    expect(await host.page.isVisible("#finPill")).toBe(true);
+    const winners = fin.filter((x) => x.gelt === top).map((x) => x.handle);
+    expect(await host.page.textContent("#finPill")).toContain(winners.length > 1 ? "tie" : `${winners[0]} wins`);
+    expect(await sis.page.isVisible("#fin .card")).toBe(true);
+    // backgrounding and coming back keeps it minimized and still in sync
+    await host.background();
+    await host.foreground();
+    await allInSync(pairs, api, slug);
+    expect(await host.page.isVisible("#finPill")).toBe(true);
+    await host.page.click("#finPill");
+    expect(await host.page.isVisible("#fin .card")).toBe(true);
+    expect(await host.page.isVisible("#finPill")).toBe(false);
   });
 });
 
