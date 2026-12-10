@@ -138,6 +138,16 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
 
 /* online tables */
 #onS{z-index:9}#menuS{z-index:10}
+/* the panel's main button is pinned to the bottom of the card, with a fade above it when there's more to scroll */
+#onC{position:relative;max-height:calc(100dvh - 32px);padding-bottom:0}
+#onC .pfoot{position:sticky;bottom:0;margin:14px -22px 0;padding:10px 22px max(16px,env(safe-area-inset-bottom));background:#1e1a4a;border-top:2px solid var(--line);z-index:2}
+#onC .pfoot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:34px;background:linear-gradient(rgba(30,26,74,0),#1e1a4a);pointer-events:none}
+#onC .pfoot .go{margin-top:0}#onC .pfoot .err{margin:0 0 6px;min-height:0}#onC .pfoot .err:empty{display:none}
+#onC:not(:has(.pfoot)){padding-bottom:22px}
+.backlink{display:inline-block;margin:-6px 0 6px -4px;padding:6px 4px;border:0;background:none;color:var(--gold);font:600 16px Rubik,sans-serif;cursor:pointer}
+@media(max-height:820px){#onC{padding:16px 18px 0}#onC .pfoot{margin:10px -18px 0;padding:10px 18px max(12px,env(safe-area-inset-bottom))}
+  .card h2{font-size:26px}#onC .sub{margin:10px 0 5px}.fl input{min-height:42px}
+  .lenrow{padding:9px 12px;margin-top:10px}.mode{padding:7px 10px}.mode b{font-size:16px}.fpb{padding:4px 3px;gap:2px}.fpb .fpi{width:48px;height:48px}.fpdesc{min-height:0;font-size:13px}#onC .fine{margin-top:10px}}
 #onC .go.alt{background:var(--panel);color:var(--ink);border:2px solid var(--line);box-shadow:none;margin-top:10px}
 #onC .sub{margin:14px 0 6px;color:var(--sand);font:500 15px Rubik,sans-serif}
 #onC .fine{font-size:14px;margin-top:14px}
@@ -147,6 +157,9 @@ h1 .logo{display:block;height:72px;margin:-14px 0 -14px -8px;width:auto;image-re
 .fl input,.share input{font:16px Rubik,system-ui,sans-serif;color:var(--ink);background:#14102a;border:2px solid var(--line);border-radius:8px;min-height:46px;padding:0 12px;width:100%}
 .fl input:focus,.share input:focus{outline:3px solid var(--gold);outline-offset:1px}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mode{display:grid;gap:2px;padding:10px;border-radius:10px;border:2px solid var(--line);background:#14102a;color:var(--ink);text-align:left;font:500 14px Rubik,sans-serif}
+.lenrow{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 0;padding:12px 14px;border-radius:10px;border:2px solid var(--line);background:#14102a;color:var(--muted);font:500 15px Rubik,sans-serif;text-align:left;cursor:pointer}
+.lenrow b{flex:1;text-align:right;font:700 16px Rubik,sans-serif;color:var(--sand)}.lenrow i{font-style:normal;font-size:22px;line-height:1;color:var(--gold);transition:transform .2s}.lenrow[aria-expanded=true] i{transform:rotate(90deg)}
+#cModes{margin-top:8px}#cModes[hidden]{display:none}.go:disabled{background:#3a3466;color:#a9a3cf;box-shadow:none;cursor:default}
 .mode b{font:700 18px Rubik,sans-serif;color:var(--sand)}.mode span{color:var(--muted)}.mode[aria-checked=true]{border-color:var(--coral);box-shadow:0 3px 0 #bb3d3e}
 .stepper{display:flex;align-items:center;gap:12px}.stepper button{width:52px;height:52px;border-radius:10px;border:2px solid var(--line);background:#14102a;font:700 28px/1 Rubik,sans-serif;color:var(--sand)}
 .stepper button:disabled{opacity:.35;cursor:default}.stepper output{min-width:2ch;text-align:center;font:700 32px/1 Rubik,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}.stepper span{color:var(--muted);font-size:15px}
@@ -823,17 +836,19 @@ function showHome(){ready=false;$('#spin').disabled=true;say('Pick how you want 
   <p class="fine">Online tables live at their own link. Share it, everyone picks a friend, and you each spin whenever you like. A turn is skipped if it sits for 12 hours.</p>`);
   $('#hOn').onclick=()=>{audio();showCreate()};$('#hLocal').onclick=()=>{audio();closePanel();openSelect()}}
 
-function showCreate(){panel(`<h2>New table</h2>
+function showCreate(){panel(`<button type="button" class="backlink" id="cBack">‹ Back</button><h2>New table</h2>
   <label class="fl">Your handle<input id="cH" maxlength="20" autocomplete="nickname" value="${esc(ls.get('dreidel-handle')||'')}" placeholder="What should friends call you?"></label>
-  <p class="sub" id="modeL">Game length</p><div class="modes" role="radiogroup" aria-labelledby="modeL">
-    <button type="button" class="mode" role="radio" data-mode="classic" aria-checked="${ON.mode!=='quick'}"><b>Classic</b><span>8 nights, like Hanukkah</span></button>
-    <button type="button" class="mode" role="radio" data-mode="quick" aria-checked="${ON.mode==='quick'}"><b>Quick</b><span>3 nights</span></button></div>
+  <button type="button" class="lenrow" id="cLen" aria-expanded="false" aria-controls="cModes"><span id="modeL">Game length</span><b id="cLenV"></b><i aria-hidden="true">›</i></button>
+  <div class="modes" id="cModes" role="radiogroup" aria-labelledby="modeL" hidden>
+    <button type="button" class="mode" role="radio" data-mode="classic" aria-checked="${ON.mode!=='quick'}"><b>Classic</b><span>8 nights, like Hanukkah. 2 bonus nights.</span></button>
+    <button type="button" class="mode" role="radio" data-mode="quick" aria-checked="${ON.mode==='quick'}"><b>Quick</b><span>3 nights, done in a weekend. 1 bonus night.</span></button></div>
   <p class="sub">Your friend</p>${friendPicker([])}
-  <p class="err" role="alert"></p>
-  <button class="go" id="cGo">Make the table</button><button class="go alt" id="cBack">Back</button>
-  <p class="fine">Anyone with the link can sit down, up to 5 players. You start the game when everyone's in.</p>`);
+  <p class="fine">Anyone with the link can sit down, up to 5 players. You start the game when everyone's in.</p>
+  <div class="pfoot"><p class="err" role="alert"></p><button class="go" id="cGo">Make the table</button></div>`);
   wirePicker([]);
-  OC.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{audio();ON.mode=b.dataset.mode;OC.querySelectorAll('.mode').forEach(x=>x.setAttribute('aria-checked',x===b))});
+  const lenV=()=>{$('#cLenV').textContent=ON.mode==='quick'?'Quick, 3 nights':'Classic, 8 nights'},lenOpen=o=>{$('#cLen').setAttribute('aria-expanded',o);$('#cModes').hidden=!o};lenV();
+  $('#cLen').onclick=()=>{audio();lenOpen($('#cModes').hidden)};
+  OC.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{audio();ON.mode=b.dataset.mode;OC.querySelectorAll('.mode').forEach(x=>x.setAttribute('aria-checked',x===b));lenV();lenOpen(false)});
   $('#cBack').onclick=showHome;
   $('#cGo').onclick=async()=>{const handle=$('#cH').value.trim();if(!handle)return err('Pick a handle first.');if(!ON.pick)return err('Pick your friend.');
     $('#cGo').disabled=true;try{const j=await api('',{handle,character:ON.pick,mode:ON.mode==='quick'?'quick':'classic'});ls.set('dreidel-handle',handle);
@@ -848,9 +863,10 @@ function showLobby(s){const seated=!!ON.me;const link=location.origin+'/g/'+s.sl
     const taken=s.players.map(p=>p.character);
     panel(`<h2>${seated?'Your table':'Join the table'}</h2><p class="slug">${esc(s.slug)}</p><div id="onSeats">${lobbyHTML(s)}</div>
     ${seated?`<p class="sub">Send this link to your friends</p><div class="share"><input readonly value="${esc(link)}" aria-label="Game link"><button type="button" class="tb" id="lCopy">${navigator.share?'Share':'Copy'}</button></div>
-      <p class="fine" id="lNote"></p><p class="err" role="alert"></p>${s.hostId===ON.me?'<button class="go" id="lStart">Start the game</button>':''}<button class="go alt" id="lMenu">${s.hostId===ON.me?'End table':'Leave table'}</button>`
+      <p class="fine" id="lNote"></p><button class="go alt" id="lMenu">${s.hostId===ON.me?'End table':'Leave table'}</button>
+      ${s.hostId===ON.me?'<div class="pfoot"><p class="err" role="alert"></p><button class="go" id="lStart" disabled>Waiting for friends to join</button></div>':'<p class="err" role="alert"></p>'}`
     :`<label class="fl">Your handle<input id="jH" maxlength="20" autocomplete="nickname" value="${esc(ls.get('dreidel-handle')||'')}"></label>
-      <p class="sub">Your friend</p>${friendPicker(taken)}<p class="err" role="alert"></p><button class="go" id="jGo">Take a seat</button>`}
+      <p class="sub">Your friend</p>${friendPicker(taken)}<div class="pfoot"><p class="err" role="alert"></p><button class="go" id="jGo">Take a seat</button></div>`}
     <p class="fine">${s.mode==='quick'?'Quick game: three nights.':'Classic game: eight nights.'} Everyone starts with 10 gelt and spins once a night. A turn is skipped if it sits for 12 hours.</p>`);
     if(seated){$('#lCopy').onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Marvin's Dreidel",text:'Come spin the dreidel with me',url:link});else{await navigator.clipboard.writeText(link);$('#lCopy').textContent='Copied!'}}catch(e){}};
       $('#lMenu').onclick=()=>{ON.menu();$('#menuS').classList.add('on')};
@@ -860,8 +876,8 @@ function showLobby(s){const seated=!!ON.me;const link=location.origin+'/g/'+s.sl
         ON.token=j.token;ON.me=j.playerId;ON.shown=null;ingest(j.state);render()}catch(e){err(e.message);$('#jGo').disabled=false}finally{ON.joining=false}}}}
   else{$('#onSeats').innerHTML=lobbyHTML(s);if(!seated){const taken=s.players.map(p=>p.character);OC.querySelectorAll('.fpb').forEach(b=>{const t=taken.includes(b.dataset.id);b.disabled=t;if(t&&ON.pick===b.dataset.id){ON.pick=null;b.setAttribute('aria-pressed',false)}})}}
   if(seated){const n=s.players.length,host=s.hostId===ON.me,st=$('#lStart');
-    if(st){st.disabled=n<2||ON.starting;st.textContent=n<2?'Start the game':`Start the game with ${n}`}
-    $('#lNote').textContent=host?(n<2?'Waiting for at least one friend to sit down.':`Friends can keep joining until you start${n<5?` (up to ${5-n} more)`:''}.`):`Waiting for ${hostName(s)} to start the game.`}
+    if(st){st.disabled=n<2||ON.starting;st.textContent=n<2?'Waiting for friends to join':`Start the game with ${n}`}
+    $('#lNote').textContent=host?(n<2?'Send the link. You can start once a friend sits down.':`Friends can keep joining until you start${n<5?` (up to ${5-n} more)`:''}.`):`Waiting for ${hostName(s)} to start the game.`}
   else{const g=$('#jGo'),full=s.players.length>=s.seats;if(g&&!ON.joining){g.disabled=full;g.textContent=full?'This table is full':'Take a seat'}}}
 
 // the beach shows whoever is seated, in seat order

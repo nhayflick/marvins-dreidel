@@ -25,9 +25,9 @@ export class Phone {
     this.label = label;
   }
 
-  static async open(browser: Browser, base: string, path: string, opts: { slug?: string; token?: string; label?: string; timing?: object } = {}) {
+  static async open(browser: Browser, base: string, path: string, opts: { slug?: string; token?: string; label?: string; timing?: object; viewport?: { width: number; height: number } } = {}) {
     const p = new Phone(opts.label ?? "phone");
-    p.ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, baseURL: base, hasTouch: true, isMobile: true });
+    p.ctx = await browser.newContext({ viewport: opts.viewport ?? { width: 390, height: 780 }, baseURL: base, hasTouch: true, isMobile: true });
     await p.ctx.addInitScript(
       ([timing, slug, token]) => {
         (window as any).__DREIDEL_TEST = timing;

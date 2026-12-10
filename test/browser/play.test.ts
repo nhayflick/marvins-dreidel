@@ -49,6 +49,9 @@ describe("getting to the table", () => {
     const slug = new URL(host.page.url()).pathname.split("/")[2];
     expect(await host.page.inputValue(".share input")).toContain(`/g/${slug}`);
     expect(await host.page.isDisabled("#lStart")).toBe(true); // alone
+    expect(await host.page.textContent("#lStart")).toBe("Waiting for friends to join");
+    const bg = () => host.page.$eval("#lStart", (b) => getComputedStyle(b).backgroundColor);
+    const offBg = await bg();
 
     const guests: Phone[] = [];
     for (const [name, friend] of [["Sis", "pickle"], ["Kid", "jasper"]] as const) {
@@ -66,6 +69,8 @@ describe("getting to the table", () => {
     for (const p of [host, ...guests]) await p.page.waitForFunction(() => document.querySelectorAll("#onSeats li:not(.empty)").length === 3);
     expect((await api.state(slug)).status).toBe("lobby");
     expect(await host.page.textContent("#lStart")).toContain("Start the game with 3");
+    expect(await host.page.isDisabled("#lStart")).toBe(false);
+    expect(await bg()).not.toBe(offBg); // looks different once it can be tapped
 
     await host.page.click("#lStart");
     const s = await api.state(slug);
@@ -120,6 +125,50 @@ describe("getting to the table", () => {
     await host.page.waitForFunction(() => !(document.querySelector("#lStart") as HTMLButtonElement).disabled);
     await host.page.click("#lStart");
     await host.inSync(api, h.slug, h.playerId);
+  });
+});
+
+describe("small phones", () => {
+  const SE = { width: 375, height: 553 }; // iPhone SE with Safari's bars showing
+  const onScreen = (p: Phone, sel: string) =>
+    p.page.$eval(sel, (b) => {
+      const r = b.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= innerHeight;
+    });
+  it("the main button is on screen without scrolling; Start stays greyed out until a friend sits, even on a backgrounded phone", async () => {
+    const host = await open("/?new", { label: "host", viewport: SE });
+    await host.page.waitForSelector("#cGo");
+    expect(await onScreen(host, "#cGo")).toBe(true);
+    await host.page.click("#cLen"); // opening game length keeps the button pinned
+    expect(await host.page.isVisible('.mode[data-mode="classic"]')).toBe(true);
+    expect(await onScreen(host, "#cGo")).toBe(true);
+    await host.page.click('.mode[data-mode="classic"]');
+    await host.page.fill("#cH", "Nathan");
+    await host.page.click('.fpb[data-id="taco"]');
+    expect(await onScreen(host, "#cGo")).toBe(true);
+    await host.page.click("#cGo");
+    await host.page.waitForURL(/\/g\//);
+    const slug = new URL(host.page.url()).pathname.split("/")[2];
+    await host.page.waitForSelector("#lStart");
+    expect(await onScreen(host, "#lStart")).toBe(true);
+    expect(await host.page.isDisabled("#lStart")).toBe(true);
+    expect(await host.page.textContent("#lStart")).toBe("Waiting for friends to join");
+
+    const sis = await open(`/g/${slug}`, { label: "sis", viewport: SE });
+    await sis.page.waitForSelector("#jGo");
+    expect(await onScreen(sis, "#jGo")).toBe(true);
+    await host.background();
+    await sis.page.fill("#jH", "Sis");
+    await sis.page.click('.fpb[data-id="pickle"]');
+    await sis.page.click("#jGo");
+    await sis.page.waitForSelector("#lNote");
+    await host.foreground();
+    await host.page.waitForFunction(() => !(document.querySelector("#lStart") as HTMLButtonElement).disabled);
+    expect(await host.page.textContent("#lStart")).toBe("Start the game with 2");
+    await host.page.click("#lStart");
+    const st = await api.state(slug);
+    expect(st.status).toBe("playing");
+    await allInSync([[host, st.players[0].id], [sis, st.players[1].id]], api, slug);
   });
 });
 
@@ -356,8 +405,13 @@ describe("quick game", () => {
   it("picked when making the table: 3 candles to go on every phone, plays to the finish in sync", async () => {
     const host = await open("/?new", { label: "host" });
     await host.page.fill("#cH", "Nathan");
+    expect(await host.page.isVisible('.mode[data-mode="quick"]')).toBe(false); // folded into one row
+    expect(await host.page.textContent("#cLen")).toContain("Classic, 8 nights");
+    await host.page.click("#cLen");
     await host.page.click('.mode[data-mode="quick"]');
     expect(await host.page.getAttribute('.mode[data-mode="quick"]', "aria-checked")).toBe("true");
+    expect(await host.page.isVisible("#cModes")).toBe(false); // picking folds it again
+    expect(await host.page.textContent("#cLen")).toContain("Quick, 3 nights");
     await host.page.click('.fpb[data-id="taco"]');
     await host.page.click("#cGo");
     await host.page.waitForURL(/\/g\//);
