@@ -678,16 +678,18 @@ function nextTurn(){if(finaleOn)return;pending=false;if(D.mode==='rest')D.mode='
   updBoard();ready=true;$('#spin').disabled=false;$('#spin').textContent=`Spin for ${cur().name}`;
   setTimeout(()=>{if(ready&&D.mode!=='spin'&&D.mode!=='fall')choirStart()},700)}
 const names=a=>a.length<3?a.map(c=>c.name).join(' and '):a.slice(0,-1).map(c=>c.name).join(', ')+' and '+a[a.length-1].name;
+const pn=c=>ONLINE&&ONLINE.active()&&c.handle?c.handle:c.name,pnames=a=>a.length<3?a.map(pn).join(' and '):a.slice(0,-1).map(pn).join(', ')+' and '+pn(a[a.length-1]);
 function finale(){finaleOn=true;ready=false;$('#spin').disabled=true;document.body.classList.add('party');D.mode='hold';
   const live=CAST.filter(c=>!c.left),mx=Math.max(...live.map(c=>c.g)),W=live.filter(c=>c.g===mx);
   CAST.forEach(c=>{c.goal=null;act(c,c===W[0]?'zoom':W.includes(c)?'dig':'eyes')});W[0].run=0;updBoard();
   choirStop();fanfare();if(ac)voice(W[0],ac.currentTime+1.4);let n=0;const fire=()=>{if(!finaleOn||n++>14)return;firework();if(Math.random()<.5)setTimeout(firework,250);setTimeout(fire,500+Math.random()*400)};fire();
   emit(W[0].treat,10,new THREE.Vector3(0,3,0),'pop');emit('coin',10,new THREE.Vector3(0,3,0),'pop');emit('heart',6,new THREE.Vector3(0,2,0),'float');
   $('#finImg').src=`assets/winner-${W[0].id}.png`;$('#finImg').alt=`${W[0].name} wearing a crown`;
-  $('#finH').textContent=W.length>1?`${names(W)} tie!`:`${W[0].name} wins Hanukkah!`;
-  $('#finP').textContent=W.length>1?`They share the crown with ${mx} gelt each. All eight candles are lit over the Pacific.`:`All eight candles are lit, and ${W[0].name} ${W[0].kind} is taking a victory lap of Carmel Beach with ${mx} gelt.`;
+  const onl=ONLINE&&ONLINE.active()&&W[0].handle;
+  $('#finH').textContent=W.length>1?`${pnames(W)} tie!`:`${pn(W[0])} wins Hanukkah!`;
+  $('#finP').textContent=W.length>1?`They share the crown with ${mx} gelt each. All eight candles are lit over the Pacific.`:(onl?`All eight candles are lit, and ${W[0].handle} and ${W[0].name} ${W[0].kind} are taking a victory lap of Carmel Beach with ${mx} gelt.`:`All eight candles are lit, and ${W[0].name} ${W[0].kind} is taking a victory lap of Carmel Beach with ${mx} gelt.`);
   $('#standings').innerHTML=[...CAST].sort((a,b)=>b.g-a.g).map(c=>`<li><img src="assets/av-${c.id}.png" alt=""><span>${c.handle?esc(c.handle):c.name}</span><b>${c.g}</b></li>`).join('');
-  say(W.length>1?`${names(W)} tie!`:`${W[0].name} wins!`);
+  say(W.length>1?`${pnames(W)} tie!`:`${pn(W[0])} wins!`);
   setTimeout(()=>{if(finaleOn){$('#fin').classList.add('on');$('#again').focus({preventScroll:true})}},5200)}
 function newGame(ids){finaleOn=false;pending=false;clearTimeout(backT);document.body.classList.remove('party');$('#fin').classList.remove('on');
   ROSTER.forEach(c=>c.spr.visible=false);CAST=ids.map(id=>ROSTER.find(c=>c.id===id));
@@ -813,11 +815,13 @@ function showLobby(s){const seated=!!ON.me;const link=location.origin+'/g/'+s.sl
 function setCast(ps){const key=ps.map(p=>p.character).join();
   if(key!==ON.castKey){ON.castKey=key;ROSTER.forEach(c=>c.spr.visible=false);CAST=ps.map(p=>ROSTER.find(c=>c.id===p.character));
     CAST.forEach((c,k)=>{const sl=SLOTS[USE[CAST.length][k]];c.slot=sl[0];c.sz=sl[1];c.x=c.slot*2.4;c.z=c.sz;c.fy=0;c.spr.visible=true;c.spr.scale.set(2,2,1);c.goal=null;act(c,'idle')});}
+  const same=key===ON.shownKey,old=CAST.map(c=>c.g);ON.shownKey=key;
   CAST.forEach((c,k)=>{c.pid=ps[k].id;c.handle=ps[k].handle;c.g=ps[k].gelt;c.left=!!ps[k].left});
+  if(same)ON.flash=CAST.map((c,k)=>c.g-old[k]);else ON.flash=null;
   if(!$('#board').children.length||$('#board').dataset.key!==key+ps.map(p=>p.handle).join()){$('#board').innerHTML=boardHTML();$('#board').dataset.key=key+ps.map(p=>p.handle).join()}}
 
 function hardSync(s){setCast(s.players);pot=s.pot;night=s.night;const ti=s.players.findIndex(p=>p.id===s.turnPlayerId);if(ti>=0)turn=ti;
-  lightCandles();updBoard();updNights();CAST.forEach(c=>{const e=$('#pl-'+c.id);if(e)e.classList.toggle('gone',!!c.left)});
+  lightCandles();updBoard();updNights();CAST.forEach((c,k)=>{const e=$('#pl-'+c.id);if(e)e.classList.toggle('gone',!!c.left);if(ON.flash&&ON.flash[k])delta(c,ON.flash[k])});ON.flash=null;
   if(s.status==='finished'){document.title="Marvin's Dreidel";forget(s.slug);if(!finaleOn)finale();return}
   if(s.status==='ended'){document.title="Marvin's Dreidel";showEnded(s);return}
   const c=cur(),mine=c&&c.pid===ON.me;ready=!!mine;$('#spin').disabled=!ready;
@@ -833,8 +837,8 @@ function powUI(){const b=$('#pow'),s=ON.state,c=cur(),me=s&&s.players.find(p=>p.
 $('#pow').onclick=()=>{audio();ON.armed=!ON.armed;powUI();const me=ON.state&&ON.state.players.find(p=>p.id===ON.me);
   if(me)say(ON.armed?`${POWERS[me.character][0]} is ready: ${POWERS[me.character][1]} Now spin!`:'Power saved for later. Flick the dreidel or tap Spin.')};
 let bannerT=0;function banner(t,d){$('#bnT').textContent=t;$('#bnD').textContent=d;$('#banner').classList.add('on');clearTimeout(bannerT);bannerT=setTimeout(()=>$('#banner').classList.remove('on'),4200)}
-function nightNews(s){if(ON.newsNight===s.night)return;const first=ON.newsNight==null;ON.newsNight=s.night;const b=(s.bonus||{})[s.night];
-  if(b)banner(`★ Night ${s.night}: ${BONUS_TXT[b][0]}`,BONUS_TXT[b][1]);else if(!first&&s.night>1){const c=cur();banner(`Night ${s.night}`,`A new candle. ${c?c.handle+' spins first tonight.':''}`)}} // only mention the 12 hour skip once less than this is left
+function nightNews(s){if(ON.newsNight===s.night)return;const first=ON.newsNight==null;ON.newsNight=s.night;const b=(s.bonus||{})[s.night];const ne=[...s.log].reverse().find(e=>e.kind==='night'&&e.night===s.night),ante=ne&&ne.ante||(b==='double'?2:1);
+  const c=cur(),fst=c?` ${c.handle} spins first.`:'';if(b)banner(`★ Night ${s.night}: ${BONUS_TXT[b][0]}`,BONUS_TXT[b][1]+fst);else if(!first&&s.night>1)banner(`Night ${s.night}`,`A new candle: everyone puts ${ante} in the pot.${fst}`)} // only mention the 12 hour skip once less than this is left
 function turnMsg(){const s=ON.state;if(!s||s.status!=='playing')return;const c=cur(),mine=c&&c.pid===ON.me;
   const left=s.turnDeadline?s.turnDeadline-Date.now():Infinity,low=left<LOW_MS,by=fmtTime(s.turnDeadline);
   say(mine?`Your turn, ${c.handle}! Flick the dreidel or tap Spin.${low?` Spin by ${by} or this turn is skipped.`:''}`:
@@ -869,36 +873,52 @@ function render(){const s=ON.state;if(!s)return;
 
 function ingest(s){if(!s)return;if(ON.state&&s.seq<ON.state.seq)return;ON.state=s;pump()}
 // new log entries: animate a single fresh spin by someone else, otherwise jump to the latest state
-function pump(){if(ON.busy||ON.spinning||!ON.state)return;const s=ON.state,first=s.seq-s.log.length;
+function pump(){if((ON.busy||ON.spinning)&&Date.now()-(ON.busySince||0)<25000||!ON.state)return;ON.busy=false;ON.spinning=false;const s=ON.state,first=s.seq-s.log.length;
   const fresh=s.log.slice(Math.max(0,ON.lastSeq-first));ON.lastSeq=s.seq;
   const spins=fresh.filter(e=>e.kind==='spin'),skips=fresh.filter(e=>e.kind==='skip');
   if(spins.length===1&&ON.shown==='playing'&&!document.hidden&&!finaleOn){const e=spins[0],c=CAST.find(x=>x.pid===e.playerId);
-    if(c){ON.busy=true;turn=CAST.indexOf(c);updBoard();ready=false;$('#spin').disabled=true;$('#toast').classList.remove('on');say(`${c.handle} spins ${c.name}…`);
+    if(c){ON.busy=true;ON.busySince=Date.now();turn=CAST.indexOf(c);if(e.night&&e.night!==night){night=e.night;lightCandles();updNights()}updBoard();ready=false;$('#spin').disabled=true;$('#toast').classList.remove('on');say(`${c.handle} spins ${c.name}…`);
       CAST.forEach(o=>act(o,'watch'));D.want=e.face;const go=()=>{onLand=()=>landOnline(e);startSpin(e.str,e.dir)};
       if(D.mode==='rest'){D.mode='hold';setTimeout(go,500)}else go();return}}
   render();
   if(skips.length&&s.status==='playing')say(`${[...new Set(skips.map(e=>who(e.playerId)))].join(' and ')} ${skips.length>1?'were':'was'} skipped after 12 hours. `+$('#msg').textContent)}
 
-function landOnline(e){const c=CAST.find(x=>x.pid===e.playerId)||cur();turn=CAST.indexOf(c);
+function landOnline(e){
+  // schedule the hand-back first, so a glitch in the effects below can never leave this screen frozen on an old turn
+  clearTimeout(backT);backT=setTimeout(()=>{if(D.mode==='rest')D.mode='hold';const c=CAST[turn];if(c)act(c,'idle');ON.spinning=false;ON.busy=false;pump();
+    setTimeout(()=>{if(D.mode!=='spin'&&D.mode!=='fall'&&!finaleOn)choirStart()},700)},3600);
+  try{const c=CAST.find(x=>x.pid===e.playerId)||cur();if(!c)return;turn=CAST.indexOf(c);
   const extra=(e.fetched||0)+(e.stole?e.stole.amount:0),vic=e.stole&&CAST.find(x=>x.pid===e.stole.from);
-  c.g+=e.delta+extra;pot=e.pot;delta(c,e.delta+extra);if(vic){vic.g-=e.stole.amount;delta(vic,-e.stole.amount);act(vic,'eyes')}
-  updBoard();updNights();toast(e.face,c,e.delta);
+  if(e.night)night=e.night;
+  if(e.gelt!=null)c.g=e.gelt;else c.g+=e.delta+extra;pot=e.pot;delta(c,e.delta+extra);
+  if(vic){if(e.stole.gelt!=null)vic.g=e.stole.gelt;else vic.g-=e.stole.amount;delta(vic,-e.stole.amount);act(vic,'eyes')}
+  updBoard();updNights();toast(e.face,c,e.delta);spinText(e,c,vic);
+  say(`${LET[e.face].n} for ${c.handle}.${e.again?` ${c.handle} spins again.`:''}`);
   act(c,['eyes','dig','stretch','nap'][e.face]);visit(c);stinger(e.face,c);burst(e.face,c);
-  if(e.power)powerNews(e,c,vic);else reactAll(c,e.face);
-  if(e.face===2&&e.pot===0&&e.delta>0&&bonusMap()[night]==='wild'){$('#tT').textContent=`Wild Gimel! ${c.name} takes it all`}
-  say(`${LET[e.face].n} for ${c.handle}.`);
-  clearTimeout(backT);backT=setTimeout(()=>{if(D.mode==='rest')D.mode='hold';act(c,'idle');ON.spinning=false;ON.busy=false;pump();
-    setTimeout(()=>{if(D.mode!=='spin'&&D.mode!=='fall'&&!finaleOn)choirStart()},700)},3600)}
+  if(e.power)powerNews(e,c,vic);else reactAll(c,e.face)}catch(x){console.error(x)}}
 
+// what the toast says, built from what the server actually did
+function spinText(e,c,vic){const h=c.handle||c.name,bn=e.bonus!==undefined?e.bonus:bonusMap()[night],d=e.delta,P=e.power;
+  const potTxt=e.pot?`${e.pot} left in the pot.`:'The pot is empty.';let T,X;
+  if(P==='barney'){T=`Doesn't count! ${h} spins again`;X=`${LET[e.face].n} for ${c.name}, but the wise old owl ignores it.`}
+  else if(e.face===0){T=`Nothing for ${h}`;X=P==='marvin'?`Puppy eyes: ${c.name} spins again.`:NUN[c.id]}
+  else if(e.face===3){T=P==='edgar'?`${h} pays nothing`:d?`${h} puts ${-d} in`:`${h} has nothing to give`;
+    X=P==='edgar'?'Edgar meant to do that.':d?`−${-d} gelt${bn==='double'?' (Double gelt night)':''}. The pot is now ${e.pot}.`:`${c.name} has no gelt left.`}
+  else{const all=e.face===1||bn==='wild'||P==='taco';
+    T=e.face===2&&bn==='wild'?`Wild Gimel! ${h} takes it all`:P==='taco'?`Second helping! ${h} takes it all`:all?`${h} takes the pot!`:`${h} takes half`;
+    X=d?`+${d} gelt. ${potTxt}`:'The pot was already empty.'}
+  if(e.fetched)X=`Fetched ${e.fetched} from the pot first. `+X;
+  if(e.stole&&vic)X+=` Then took 1 from ${vic.handle}.`;
+  $('#tT').textContent=T;$('#tD').textContent=X}
 function powerNews(e,c,vic){const P=POWERS[e.power],nm=c.handle===c.name?c.name:`${c.handle}'s ${c.name}`;
   const what={marvin:'Puppy eyes work every time. Spin again!',edgar:'Landed a Shin, paid nothing.',jasper:`Fetched ${e.fetched} gelt from the pot.`,
     barney:'That landing doesn\'t count. Spin again!',pickle:vic?`Took 1 gelt from ${vic.handle}.`:'Nobody had gelt to take.',taco:'Ate the whole pot!'}[e.power];
   banner(`★ ${nm}: ${P[0]}`,what);if(!reduce)setTimeout(()=>{c.run=0;act(c,'zoom')},900);if(ac)[0,4,7,12,16].forEach((t,i)=>mbox(ac.currentTime+.15+i*.07,hz(659.25,t),.14));
   CAST.forEach(o=>{if(o!==c&&o!==vic&&!o.left)act(o,'watch')});
-  if(e.again)$('#tD').textContent=`${$('#tD').textContent} ${c.name} spins again.`}
+  if(e.again&&!/again/.test($('#tD').textContent+$('#tT').textContent))$('#tD').textContent+=` ${c.name} spins again.`}
 
 // my own spin: animate straight away, the server's roll decides which face it lands on
-async function spinOnline(str,dir){if(!ready||!ON.state||ON.state.status!=='playing')return;audio();ready=false;$('#spin').disabled=true;ON.spinning=true;ON.myEntry=null;
+async function spinOnline(str,dir){if(!ready||!ON.state||ON.state.status!=='playing')return;audio();ready=false;$('#spin').disabled=true;ON.spinning=true;ON.busySince=Date.now();ON.myEntry=null;
   $('#toast').classList.remove('on');clearTimeout(backT);say(`${cur().name} spins…`);CAST.forEach(c=>act(c,'watch'));D.want=null;D.await=true;
   const go=()=>{onLand=()=>{if(ON.myEntry)landOnline(ON.myEntry);else{ON.spinning=false;pump()}};startSpin(str,dir)};
   if(D.mode==='rest'){D.mode='hold';setTimeout(go,500)}else go();
@@ -908,10 +928,18 @@ async function spinOnline(str,dir){if(!ready||!ON.state||ON.state.status!=='play
   finally{D.await=false}}
 
 function connect(){if(ON.ws||!ON.slug)return;let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+API+'/'+ON.slug+'/ws')}catch(e){return}
-  ON.ws=ws;ws.onmessage=e=>{if(e.data==='pong')return;try{const m=JSON.parse(e.data);if(m.type==='state')ingest(m.state)}catch(x){}};
+  ON.ws=ws;ON.lastMsg=Date.now();ws.onopen=()=>{ON.lastMsg=Date.now();resync()};
+  ws.onmessage=e=>{ON.lastMsg=Date.now();if(e.data==='pong')return;try{const m=JSON.parse(e.data);if(m.type==='state')ingest(m.state)}catch(x){}};
   ws.onclose=()=>{if(ON.ws===ws)ON.ws=null;setTimeout(()=>{if(!document.hidden)connect()},3000+Math.random()*3000)}}
-setInterval(()=>{if(ON.ws&&ON.ws.readyState===1)ON.ws.send('ping')},45000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden||!ON.slug)return;connect();api('/'+ON.slug).then(j=>ingest(j.state)).catch(()=>{})});
+// phones drop sockets silently (screen lock, Wi-Fi to cellular), so watch for missing pongs and re-fetch the state
+function resync(){if(!ON.slug)return;api('/'+ON.slug).then(j=>ingest(j.state)).catch(()=>{})}
+function revive(){if(!ON.slug||document.hidden)return;const ws=ON.ws;
+  if(ws&&(ws.readyState>1||Date.now()-ON.lastMsg>50000)){ON.ws=null;try{ws.close()}catch(e){}}
+  connect();resync()}
+setInterval(()=>{const ws=ON.ws;if(!ws||document.hidden)return;if(Date.now()-ON.lastMsg>50000)return revive();if(ws.readyState===1)ws.send('ping')},20000);
+setInterval(()=>{const s=ON.state;if(ON.slug&&!document.hidden&&s&&(s.status==='playing'||s.status==='lobby'))resync()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ON.slug){if(ON.ws&&Date.now()-ON.lastMsg>25000){const w=ON.ws;ON.ws=null;try{w.close()}catch(e){}}connect();resync()}});
+addEventListener('online',revive);addEventListener('pageshow',e=>{if(e.persisted)revive()});
 
 function enter(slug,token,me,state){ON.slug=slug;ON.token=token;ON.me=me;ON.state=state;ON.lastSeq=state.seq;ON.shown=null;ON.castKey='';finaleOn=false;
   document.body.classList.remove('party');$('#fin').classList.remove('on');render();connect()}

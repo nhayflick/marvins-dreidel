@@ -212,3 +212,59 @@ describe("friend powers", () => {
     expect(g.players[0].gelt).toBe(11);
   });
 });
+
+describe("random full games keep the books straight", () => {
+  const FACES = [0, 1, 2, 3] as const;
+  for (let seed = 1; seed <= 300; seed++) {
+    it(`game ${seed}`, () => {
+      let r = seed * 7919;
+      const rnd = (n: number) => ((r = (r * 1103515245 + 12345) & 0x7fffffff), r % n);
+      const n = 2 + rnd(4);
+      const g = table(n, n);
+      if (g.status !== "playing") start(g, g.hostId, 1);
+      g.bonus = { [2 + rnd(7)]: rnd(2) ? "double" : "wild", [2 + rnd(7)]: rnd(2) ? "double" : "wild" };
+      const total = () => g.players.reduce((a, p) => a + p.gelt, 0) + g.pot;
+      const T = total();
+      let t = 10, guard = 0;
+      const spunBy: Record<string, Set<string>> = {};
+      while (g.status === "playing" && guard++ < 500) {
+        const p = g.players[g.turn];
+        expect(p.left).toBeFalsy();
+        const before = { night: g.night };
+        const roll = rnd(20);
+        if (roll === 0 && g.players.filter((x) => !x.left).length > 2) {
+          leave(g, g.players[rnd(n)].id, ++t);
+        } else if (roll === 1) {
+          applyIdleSkips(g, g.turnStartedAt + IDLE_SKIP_MS);
+        } else {
+          applySpin(g, p.id, FACES[rnd(4)], ++t, { power: !p.powerUsed && rnd(3) === 0 });
+          const e = g.log[g.log.length - 1].kind === "spin" ? g.log[g.log.length - 1] : g.log.filter((x) => x.kind === "spin").pop();
+          if (e && e.kind === "spin") {
+            expect(e.night).toBe(before.night);
+            if (!e.again) (spunBy[before.night] ??= new Set()).has(p.id) ? expect.fail(`${p.id} spun twice on night ${before.night}`) : spunBy[before.night].add(p.id);
+          }
+        }
+        expect(total()).toBe(T);
+        for (const q of g.players) expect(q.gelt).toBeGreaterThanOrEqual(0);
+        expect(g.pot).toBeGreaterThanOrEqual(0);
+      }
+      expect(g.status).toBe("finished");
+      expect(total()).toBe(T);
+    });
+  }
+});
+
+describe("log entries carry exact totals", () => {
+  it("spin entries record the spinner's gelt and the night; night entries record the ante", () => {
+    const g = table(2, 2);
+    g.bonus = { 2: "double" };
+    applySpin(g, g.players[g.turn].id, 1, 2);
+    const s1 = g.log.filter((e) => e.kind === "spin").pop() as any;
+    expect(s1.night).toBe(1);
+    expect(s1.gelt).toBe(11);
+    applySpin(g, g.players[g.turn].id, 0, 3);
+    const nightEntry = g.log.filter((e) => e.kind === "night").pop() as any;
+    expect(nightEntry.night).toBe(2);
+    expect(nightEntry.ante).toBe(2);
+  });
+});

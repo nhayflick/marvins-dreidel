@@ -52,7 +52,7 @@ export const POWERS: Record<CharacterId, { name: string; desc: string }> = {
 export type LogEntry =
   | { t: number; kind: "join"; playerId: string }
   | { t: number; kind: "start" }
-  | { t: number; kind: "night"; night: number; pot: number; first: string; bonus?: Bonus }
+  | { t: number; kind: "night"; night: number; pot: number; first: string; bonus?: Bonus; ante: number }
   | {
       t: number;
       kind: "spin";
@@ -65,7 +65,10 @@ export type LogEntry =
       power?: CharacterId; // a power fired on this spin
       again?: boolean; // the same player spins again
       fetched?: number; // Jasper: gelt taken from the pot before the roll
-      stole?: { from: string; amount: number }; // Pickle
+      stole?: { from: string; amount: number; gelt?: number }; // Pickle; gelt = the victim's total after
+      night?: number; // the night this spin happened on
+      gelt?: number; // the spinner's total right after this spin (before any new night's ante)
+      bonus?: Bonus; // the bonus in effect for this spin
     }
   | { t: number; kind: "skip"; playerId: string }
   | { t: number; kind: "leave"; playerId: string }
@@ -212,7 +215,7 @@ function startNight(g: GameState, now: number) {
     p.gelt -= pay;
     g.pot += pay;
   }
-  log(g, { t: now, kind: "night", night: g.night, pot: g.pot, first: g.players[g.turn].id, bonus: bonusOf(g) });
+  log(g, { t: now, kind: "night", night: g.night, pot: g.pot, first: g.players[g.turn].id, bonus: bonusOf(g), ante: a });
 }
 
 function finish(g: GameState, now: number) {
@@ -294,7 +297,7 @@ export function applySpin(
   let power: CharacterId | undefined;
   let again = false;
   let fetched: number | undefined;
-  let stole: { from: string; amount: number } | undefined;
+  let stole: { from: string; amount: number; gelt?: number } | undefined;
 
   if (armed && ch === "jasper") {
     fetched = Math.min(2, g.pot);
@@ -325,7 +328,7 @@ export function applySpin(
       const top = others.reduce((a, b) => (b.gelt > a.gelt ? b : a));
       top.gelt -= 1;
       p.gelt += 1;
-      stole = { from: top.id, amount: 1 };
+      stole = { from: top.id, amount: 1, gelt: top.gelt };
     }
   }
   if (power) p.powerUsed = true;
@@ -334,7 +337,7 @@ export function applySpin(
   const s = Number(feel.str);
   const str = Number.isFinite(s) ? Math.min(1, Math.max(0.3, s)) : 0.6;
   const dir = feel.dir === -1 ? -1 : 1;
-  log(g, { t: now, kind: "spin", playerId: p.id, face, delta: d, pot: g.pot, str, dir, power, again, fetched, stole });
+  log(g, { t: now, kind: "spin", playerId: p.id, face, delta: d, pot: g.pot, str, dir, power, again, fetched, stole, night: g.night, gelt: p.gelt, bonus });
   if (again) g.turnStartedAt = now;
   else advance(g, now);
 }
